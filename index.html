@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #7aa2ff;outline-offse
 #note{font-size:clamp(64px,22vw,104px);font-weight:700;line-height:1;direction:ltr;min-height:1em;color:var(--mute);transition:color .15s}
 #note.hit{color:var(--ink)}
 #hz{direction:ltr;font-size:14px;color:var(--mute);min-height:22px;margin-top:4px}
+.lv{height:8px;border-radius:4px;background:var(--line);overflow:hidden;direction:ltr}#lvb{height:100%;width:0;background:var(--ok);transition:width .06s}
 .meter{position:relative;height:14px;border-radius:7px;background:var(--line);margin:18px 6px 6px;direction:ltr}
 .meter::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--mute)}
 #needle{position:absolute;top:-4px;left:50%;width:10px;height:22px;margin-left:-5px;border-radius:5px;background:var(--mute);transition:left .08s,background .15s}
@@ -58,6 +59,7 @@ ul{margin:6px 0 0;padding-inline-start:20px}li{margin-bottom:4px}
   <div id="st" role="status"></div>
 
   <div class="card live">
+    <div class="lv"><div id="lvb"></div></div><div class="scale" style="margin-bottom:10px"><span>המיקרופון קולט</span></div>
     <div id="note">—</div>
     <div id="hz"></div>
     <div class="meter"><div id="needle"></div></div>
@@ -72,6 +74,7 @@ ul{margin:6px 0 0;padding-inline-start:20px}li{margin-bottom:4px}
     <p class="mute" style="margin:6px 0 0;font-size:14px">קצת הד גורם לקול להישמע מלא וקל יותר לשמוע אם אתה מדייק.</p>
   </div>
 
+  <button id="beep" style="width:100%;min-height:48px;border-radius:24px;border:1.5px solid var(--line);background:none">בדיקת צליל באוזניות</button>
   <p class="lat" id="lat"></p>
 </main>
 
@@ -99,7 +102,7 @@ function pitch(b,sr){ // autocorrelation
  const a=c[best-1]||0,m=c[best],z=c[best+1]||0,d=a-2*m+z;const sh=d?0.5*(a-z)/d:0;
  return sr/(best+sh)}
 
-function loop(){if(!on)return;an.getFloatTimeDomainData(buf);const f=pitch(buf,ctx.sampleRate),N=$('note'),H=$('hz'),nd=$('needle');
+function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++)q+=buf[i]*buf[i];$('lvb').style.width=Math.min(100,Math.sqrt(q/buf.length)*400)+'%';const f=pitch(buf,ctx.sampleRate),N=$('note'),H=$('hz'),nd=$('needle');
  if(f>0){const m=69+12*Math.log2(f/440),r=Math.round(m),cents=(m-r)*100;N.textContent=NAMES[((r%12)+12)%12]+Math.floor(r/12-1);N.classList.add('hit');H.textContent=f.toFixed(1)+' Hz   '+(cents>=0?'+':'')+cents.toFixed(0)+' cents';
   nd.style.left=(50+cents)+'%';nd.style.background=Math.abs(cents)<15?'var(--ok)':'var(--acc)'}
  else{N.classList.remove('hit');nd.style.background='var(--mute)'}
@@ -109,15 +112,16 @@ async function start(){
  $('st').textContent='מבקש גישה למיקרופון...';
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});ctx.resume();
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0,channelCount:1}});
-  ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-  if(ctx.state==='suspended')await ctx.resume();
+  await ctx.resume();
   src=ctx.createMediaStreamSource(stream);
   dry=ctx.createGain();wet=ctx.createGain();conv=ctx.createConvolver();conv.buffer=impulse(ctx);
   an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
   src.connect(dry).connect(ctx.destination);src.connect(conv).connect(wet).connect(ctx.destination);src.connect(an);
   setMix();on=true;$('go').textContent='עצור';$('go').classList.add('on');
-  $('st').textContent='פעיל. שר ותשמע את עצמך באוזניות.';loop();
+  $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';ctx.onstatechange=()=>{if(on&&ctx.state!=='running')ctx.resume()};loop();
   const est=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
   $('lat').textContent=est?`עיכוב משוער של המכשיר: ${est} אלפיות שנייה. `+(est<=50?'זה נוח לשירה.':est<=100?'מורגש קצת, אבל אפשר לשיר.':'גבוה מדי לשירה. נסה אוזניות עם חוט.'):'';
  }catch(e){
@@ -129,6 +133,7 @@ async function start(){
 function stop(){on=false;cancelAnimationFrame(raf);try{stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ctx.close()}catch(e){}
  $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%'}
 $('go').onclick=()=>on?stop():start();
+$('beep').onclick=async()=>{try{const c=ctx||new(window.AudioContext||window.webkitAudioContext)();if(c.state!=='running')await c.resume();const o=c.createOscillator(),g=c.createGain();o.frequency.value=440;g.gain.value=.15;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.6);if(!ctx)setTimeout(()=>c.close(),900);$('st').textContent='אם שמעת צפצוף, הפלט עובד. אם לא, בדוק שהאוזניות מחוברות ושהעוצמה לא על אפס.'}catch(e){$('st').textContent='לא הצלחתי לנגן צליל.'}};
 setMix();
 }
 </script>
