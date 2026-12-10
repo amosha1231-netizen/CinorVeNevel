@@ -6,25 +6,29 @@
 <title>שירה עם אוזניות</title>
 <style>
 /* VOICE: a quiet practice booth, one big control
-   IDEA: a vocal booth monitor: you hear yourself, and the needle shows the note you hit
+   IDEA: a vocal booth monitor: you hear yourself, the track, and the needle shows the note you hit
    PICTURE: the live note and a cents needle
    COLOUR and TYPE: deep ink ground, warm red for the live signal, white text; system sans
-   LAYOUT: one column: warning, big start button, note, sliders */
+   LAYOUT: one column of cards: start, live note, mixer, sing-along, record, reference notes */
 :root{color-scheme:dark;--bg:#14151a;--card:#1e2028;--ink:#f1f2f6;--mute:#a4a9b8;--acc:#e8334e;--ok:#2fbf7a;--line:#2d3039}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
-main{max-width:560px;margin:0 auto;padding:clamp(20px,5vw,40px) 16px 40px}
+main{max-width:560px;margin:0 auto;padding:clamp(20px,5vw,40px) 16px 48px}
 h1{font-size:clamp(30px,7vw,40px);line-height:1.05;margin:0 0 6px}
-p{margin:0 0 10px}.mute{color:var(--mute)}
+h2{font-size:19px;margin:0 0 6px}
+p{margin:0 0 10px}.mute{color:var(--mute)}.sm{font-size:14px}
 .card{background:var(--card);border-radius:16px;padding:16px 18px;margin:14px 0}
 .warn{border:1.5px solid #6b5a1f;background:#2a2512}
 .warn b{color:#ffd966}
-button{font:inherit;cursor:pointer;color:inherit}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid #7aa2ff;outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);background:none;font-weight:500}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.rec{background:var(--acc);border-color:var(--acc);color:#fff}
 #go{width:100%;min-height:64px;border-radius:32px;border:0;background:var(--acc);color:#fff;font-size:22px;font-weight:700}
 #go.on{background:#3a3d49}
 #st{min-height:24px;margin-top:8px;color:var(--mute);font-size:14px}
-.live{text-align:center;padding:22px 16px}
+.live{text-align:center;padding:18px 16px 22px}
 #note{font-size:clamp(64px,22vw,104px);font-weight:700;line-height:1;direction:ltr;min-height:1em;color:var(--mute);transition:color .15s}
 #note.hit{color:var(--ink)}
 #hz{direction:ltr;font-size:14px;color:var(--mute);min-height:22px;margin-top:4px}
@@ -36,9 +40,17 @@ button:focus-visible,input:focus-visible{outline:3px solid #7aa2ff;outline-offse
 label{display:flex;justify-content:space-between;gap:10px;font-weight:500;margin-bottom:6px}
 label span{color:var(--mute);direction:ltr}
 input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
-.row{margin-bottom:4px}
-.lat{font-size:14px;color:var(--mute)}
+input[type=url]{width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;direction:ltr;text-align:left}
+input[type=file]{width:100%;min-height:44px;padding-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#ytbox{margin-top:12px}
+#ytbox iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+audio{width:100%;margin-top:10px}
+.notes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;direction:ltr;margin-top:8px}
+.notes .btn{padding:0;min-width:0}
+.notes .btn.k{background:#2a2d38}
 ul{margin:6px 0 0;padding-inline-start:20px}li{margin-bottom:4px}
+a{color:#8fb0ff}
 </style>
 </head>
 <body>
@@ -67,42 +79,90 @@ ul{margin:6px 0 0;padding-inline-start:20px}li{margin-bottom:4px}
   </div>
 
   <div class="card">
-    <div class="row"><label for="vol">עוצמת הקול שלך באוזניות <span id="vv">200%</span></label>
+    <div><label for="vol">הקול שלך באוזניות <span id="vv">200%</span></label>
     <input type="range" id="vol" min="0" max="400" value="200"></div>
-    <div class="row"><label for="rev">הד (ריוורב) <span id="rv">25%</span></label>
+    <div><label for="rev">הד (ריוורב) <span id="rv">25%</span></label>
     <input type="range" id="rev" min="0" max="100" value="25"></div>
-    <p class="mute" style="margin:6px 0 0;font-size:14px">קצת הד גורם לקול להישמע מלא וקל יותר לשמוע אם אתה מדייק.</p>
+    <div><label for="tv">עוצמת רצועת הליווי מקובץ <span id="tvv">80%</span></label>
+    <input type="range" id="tv" min="0" max="150" value="80"></div>
+    <p class="mute sm" style="margin:0">קצת הד גורם לקול להישמע מלא וקל יותר לשמוע אם אתה מדייק.</p>
   </div>
 
-  <button id="beep" style="width:100%;min-height:48px;border-radius:24px;border:1.5px solid var(--line);background:none">בדיקת צליל באוזניות</button>
-  <p class="lat" id="lat"></p>
+  <div class="card">
+    <h2>שיר יחד עם סרטון מיוטיוב</h2>
+    <p class="mute sm">הדבק קישור והסרטון מתנגן בתוך הדף. כך תשמע גם אותו וגם את עצמך באותן אוזניות.</p>
+    <input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=..." aria-label="קישור ליוטיוב">
+    <div class="row"><button class="btn pri" id="ytgo">טען סרטון</button><button class="btn" id="ytx">הסר</button></div>
+    <div id="ytbox"></div>
+    <p class="mute sm" id="ytmsg" style="margin-top:8px">לחץ "התחל" למעלה לפני שאתה מפעיל את הסרטון. אם תעבור לאפליקציה או ללשונית אחרת, האייפון עלול להשהות את המיקרופון.</p>
+  </div>
+
+  <div class="card">
+    <h2>רצועת ליווי מקובץ</h2>
+    <p class="mute sm">בחר קובץ שמע מהמכשיר (פלייבק, קריוקי). אפשר להקליט אותו יחד עם הקול שלך.</p>
+    <input type="file" id="file" accept="audio/*">
+    <audio id="track" controls playsinline hidden></audio>
+  </div>
+
+  <div class="card">
+    <h2>הקלט ושמע אחר כך</h2>
+    <p class="mute sm">מקליט את הקול שלך ואת רצועת הליווי מהקובץ. סרטון יוטיוב לא נכנס להקלטה.</p>
+    <div class="row"><button class="btn rec" id="rec">התחל הקלטה</button></div>
+    <audio id="play" controls playsinline hidden></audio>
+    <p class="sm" id="dl" hidden><a id="dla" download="singing">הורד את ההקלטה</a></p>
+  </div>
+
+  <div class="card">
+    <h2>תו להשוואה</h2>
+    <p class="mute sm">לחץ על תו כדי לשמוע אותו, ואז נסה לשיר אותו. המחט למעלה תראה אם פגעת.</p>
+    <div class="notes" id="notes"></div>
+    <div class="row"><button class="btn" id="odn">אוקטבה למטה</button><button class="btn" id="oup">אוקטבה למעלה</button><span class="mute sm" id="octl" style="align-self:center;direction:ltr"></span></div>
+  </div>
+
+  <button id="beep" class="btn" style="width:100%">בדיקת צליל באוזניות</button>
+  <p class="mute sm" id="lat" style="margin-top:10px"></p>
 </main>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-let ctx,stream,src,dry,wet,conv,an,raf,buf,on=false;
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+let ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=false,trackSrc,trackG,recDest,recG,mr,chunks=[],oct=4,recording=false;
+
+function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.15;lim.connect(ctx.destination);
+  dry=ctx.createGain();wet=ctx.createGain();conv=ctx.createConvolver();conv.buffer=impulse(ctx);
+  dry.connect(lim);conv.connect(wet).connect(lim);
+  an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
+  mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';
+  mono.connect(dry);mono.connect(conv);mono.connect(an);
+  trackG=ctx.createGain();trackG.connect(ctx.destination);
+  recDest=ctx.createMediaStreamDestination();recG=ctx.createGain();mono.connect(recG).connect(recDest);trackG.connect(recDest);
+  ctx.onstatechange=()=>{if((on||trackSrc)&&ctx.state!=='running')ctx.resume()};
+  setMix()}
+ ctx.resume();return ctx}
 
 function impulse(c,sec=1.6,decay=3){const n=c.sampleRate*sec,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
 
-function setMix(){const v=$('vol').value/100,r=$('rev').value/100;$('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';
- if(dry){dry.gain.value=v;wet.gain.value=v*r*1.2}}
-$('vol').oninput=setMix;$('rev').oninput=setMix;
+function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').value/100;
+ $('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';$('tvv').textContent=$('tv').value+'%';
+ if(dry){dry.gain.value=v;wet.gain.value=v*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
+['vol','rev','tv'].forEach(i=>$(i).oninput=setMix);
 
-function pitch(b,sr){ // autocorrelation
+function pitch(b,sr){
  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<0.015)return -1;
  const min=Math.floor(sr/1100),max=Math.floor(sr/70),n=b.length-max;let best=-1,bv=0;const c=new Float32Array(max+1);
  for(let l=min;l<=max;l++){let s=0;for(let i=0;i<n;i++)s+=b[i]*b[i+l];c[l]=s}
  let e0=0;for(let i=0;i<n;i++)e0+=b[i]*b[i];if(!e0)return -1;
- // first strong peak
- const thr=0.5*e0;let l=min;while(l<max&&c[l]>thr)l++; // skip the lag-0 lobe
+ const thr=0.5*e0;let l=min;while(l<max&&c[l]>thr)l++;
  for(;l<=max;l++){if(c[l]>bv){bv=c[l];best=l}}
  if(best<0||bv<0.35*e0)return -1;
  const a=c[best-1]||0,m=c[best],z=c[best+1]||0,d=a-2*m+z;const sh=d?0.5*(a-z)/d:0;
  return sr/(best+sh)}
 
-function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++)q+=buf[i]*buf[i];$('lvb').style.width=Math.min(100,Math.sqrt(q/buf.length)*400)+'%';const f=pitch(buf,ctx.sampleRate),N=$('note'),H=$('hz'),nd=$('needle');
+function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++)q+=buf[i]*buf[i];$('lvb').style.width=Math.min(100,Math.sqrt(q/buf.length)*400)+'%';
+ const f=pitch(buf,ctx.sampleRate),N=$('note'),H=$('hz'),nd=$('needle');
  if(f>0){const m=69+12*Math.log2(f/440),r=Math.round(m),cents=(m-r)*100;N.textContent=NAMES[((r%12)+12)%12]+Math.floor(r/12-1);N.classList.add('hit');H.textContent=f.toFixed(1)+' Hz   '+(cents>=0?'+':'')+cents.toFixed(0)+' cents';
   nd.style.left=(50+cents)+'%';nd.style.background=Math.abs(cents)<15?'var(--ok)':'var(--acc)'}
  else{N.classList.remove('hit');nd.style.background='var(--mute)'}
@@ -112,31 +172,60 @@ async function start(){
  $('st').textContent='מבקש גישה למיקרופון...';
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
-  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
-  ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});ctx.resume();
+  ensureCtx(); // inside the tap, before the permission prompt
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0,channelCount:1}});
   await ctx.resume();
-  src=ctx.createMediaStreamSource(stream);
-  dry=ctx.createGain();wet=ctx.createGain();conv=ctx.createConvolver();conv.buffer=impulse(ctx);
-  an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
-  const sp=ctx.createChannelSplitter(2),mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';
-  src.connect(sp);sp.connect(mono,0);sp.connect(mono,1); // sum both input channels into one, so it plays in both ears
-  const lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.15;
-  mono.connect(dry).connect(lim);mono.connect(conv).connect(wet).connect(lim);lim.connect(ctx.destination);mono.connect(an);
-  setMix();on=true;$('go').textContent='עצור';$('go').classList.add('on');
-  $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';ctx.onstatechange=()=>{if(on&&ctx.state!=='running')ctx.resume()};loop();
+  src=ctx.createMediaStreamSource(stream);sp=ctx.createChannelSplitter(2);
+  src.connect(sp);sp.connect(mono,0);sp.connect(mono,1);
+  on=true;$('go').textContent='עצור';$('go').classList.add('on');
+  $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';loop();
   const est=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
   $('lat').textContent=est?`עיכוב משוער של המכשיר: ${est} אלפיות שנייה. `+(est<=50?'זה נוח לשירה.':est<=100?'מורגש קצת, אבל אפשר לשיר.':'גבוה מדי לשירה. נסה אוזניות עם חוט.'):'';
  }catch(e){
   const m=e&&e.name==='NotAllowedError'?'לא ניתנה הרשאה למיקרופון. אשר אותה בהגדרות הדפדפן ונסה שוב.':
-   e&&e.message==='nomic'?'הדפדפן הזה לא תומך במיקרופון בדף הזה. פתח את הקובץ ישירות בכרום או בספארי, או דרך כתובת https.':
+   e&&e.message==='nomic'?'הדפדפן הזה לא תומך במיקרופון בדף הזה. פתח את הדף דרך כתובת https בכרום או בספארי.':
    'לא הצלחתי להפעיל את המיקרופון. בדוק שהאוזניות מחוברות ושאף אפליקציה אחרת לא משתמשת בו.';
   $('st').textContent=m}}
 
-function stop(){on=false;cancelAnimationFrame(raf);try{stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ctx.close()}catch(e){}
- $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%'}
+function stop(){if(recording)stopRec();on=false;cancelAnimationFrame(raf);
+ try{src.disconnect();sp.disconnect()}catch(e){}try{stream.getTracks().forEach(t=>t.stop())}catch(e){}
+ $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%';$('lvb').style.width='0'}
 $('go').onclick=()=>on?stop():start();
-$('beep').onclick=async()=>{try{const c=ctx||new(window.AudioContext||window.webkitAudioContext)();if(c.state!=='running')await c.resume();const o=c.createOscillator(),g=c.createGain();o.frequency.value=440;g.gain.value=.15;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.6);if(!ctx)setTimeout(()=>c.close(),900);$('st').textContent='אם שמעת צפצוף, הפלט עובד. אם לא, בדוק שהאוזניות מחוברות ושהעוצמה לא על אפס.'}catch(e){$('st').textContent='לא הצלחתי לנגן צליל.'}};
+
+// YouTube
+function ytId(u){u=u.trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
+$('ytgo').onclick=()=>{const id=ytId($('yt').value);const b=$('ytbox');
+ if(!id){b.textContent='';$('ytmsg').textContent='לא זיהיתי קישור של יוטיוב. נסה להעתיק את הכתובת מחדש.';return}
+ const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='סרטון';
+ b.textContent='';b.appendChild(f);ensureCtx();
+ $('ytmsg').textContent=on?'לחץ נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.':'לחץ "התחל" למעלה ואז נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.'};
+$('ytx').onclick=()=>{$('ytbox').textContent='';$('yt').value=''};
+$('yt').onkeydown=e=>{if(e.key==='Enter')$('ytgo').click()};
+
+// backing track
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const a=$('track');a.src=URL.createObjectURL(f);a.hidden=false;ensureCtx();
+ if(!trackSrc){trackSrc=ctx.createMediaElementSource(a);trackSrc.connect(trackG)}};
+
+// recording
+function startRec(){if(!on){$('st').textContent='לחץ קודם "התחל" כדי שהמיקרופון יהיה פעיל.';return}
+ const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'];const mt=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+ if(!window.MediaRecorder){$('st').textContent='הדפדפן הזה לא תומך בהקלטה.';return}
+ chunks=[];mr=new MediaRecorder(recDest.stream,mt?{mimeType:mt}:{});mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ mr.onstop=()=>{const type=mr.mimeType||mt||'audio/mp4';const bl=new Blob(chunks,{type});const u=URL.createObjectURL(bl);const p=$('play');p.src=u;p.hidden=false;
+  const ext=type.includes('webm')?'webm':'m4a';$('dla').href=u;$('dla').download='singing.'+ext;$('dl').hidden=false};
+ mr.start();recording=true;$('rec').textContent='עצור הקלטה';$('play').hidden=true;$('dl').hidden=true}
+function stopRec(){try{mr.stop()}catch(e){}recording=false;$('rec').textContent='התחל הקלטה'}
+$('rec').onclick=()=>recording?stopRec():startRec();
+
+// reference tones
+const lbl=()=>$('octl').textContent='C'+oct+' - B'+oct;
+$('notes').innerHTML=NAMES.map((n,i)=>`<button class="btn${n.includes('#')?' k':''}" data-i="${i}">${n}</button>`).join('');
+$('notes').onclick=e=>{const b=e.target.closest('button');if(!b)return;ensureCtx();const f=261.626*Math.pow(2,(+b.dataset.i)/12)*Math.pow(2,oct-4),t=ctx.currentTime,g=ctx.createGain();
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.6);g.connect(ctx.destination);
+ [['triangle',1,1],['sine',2,.3]].forEach(([ty,m,v])=>{const o=ctx.createOscillator(),gg=ctx.createGain();o.type=ty;o.frequency.value=f*m;gg.gain.value=v;o.connect(gg).connect(g);o.start(t);o.stop(t+1.6)})};
+$('odn').onclick=()=>{oct=Math.max(2,oct-1);lbl()};$('oup').onclick=()=>{oct=Math.min(6,oct+1);lbl()};lbl();
+
+$('beep').onclick=()=>{try{ensureCtx();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=440;g.gain.value=.15;o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.6);$('st').textContent='אם שמעת צפצוף, הפלט עובד. אם לא, בדוק שהאוזניות מחוברות ושהעוצמה לא על אפס.'}catch(e){$('st').textContent='לא הצלחתי לנגן צליל.'}};
 setMix();
 }
 </script>
