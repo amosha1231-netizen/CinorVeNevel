@@ -67,8 +67,8 @@ ul{margin:6px 0 0;padding-inline-start:20px}li{margin-bottom:4px}
   </div>
 
   <div class="card">
-    <div class="row"><label for="vol">עוצמת הקול שלך באוזניות <span id="vv">100%</span></label>
-    <input type="range" id="vol" min="0" max="150" value="100"></div>
+    <div class="row"><label for="vol">עוצמת הקול שלך באוזניות <span id="vv">200%</span></label>
+    <input type="range" id="vol" min="0" max="400" value="200"></div>
     <div class="row"><label for="rev">הד (ריוורב) <span id="rv">25%</span></label>
     <input type="range" id="rev" min="0" max="100" value="25"></div>
     <p class="mute" style="margin:6px 0 0;font-size:14px">קצת הד גורם לקול להישמע מלא וקל יותר לשמוע אם אתה מדייק.</p>
@@ -87,7 +87,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 function impulse(c,sec=1.6,decay=3){const n=c.sampleRate*sec,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
 
 function setMix(){const v=$('vol').value/100,r=$('rev').value/100;$('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';
- if(dry){dry.gain.value=v;wet.gain.value=v*r*1.5}}
+ if(dry){dry.gain.value=v;wet.gain.value=v*r*1.2}}
 $('vol').oninput=setMix;$('rev').oninput=setMix;
 
 function pitch(b,sr){ // autocorrelation
@@ -119,7 +119,10 @@ async function start(){
   src=ctx.createMediaStreamSource(stream);
   dry=ctx.createGain();wet=ctx.createGain();conv=ctx.createConvolver();conv.buffer=impulse(ctx);
   an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
-  src.connect(dry).connect(ctx.destination);src.connect(conv).connect(wet).connect(ctx.destination);src.connect(an);
+  const sp=ctx.createChannelSplitter(2),mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';
+  src.connect(sp);sp.connect(mono,0);sp.connect(mono,1); // sum both input channels into one, so it plays in both ears
+  const lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.15;
+  mono.connect(dry).connect(lim);mono.connect(conv).connect(wet).connect(lim);lim.connect(ctx.destination);mono.connect(an);
   setMix();on=true;$('go').textContent='עצור';$('go').classList.add('on');
   $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';ctx.onstatechange=()=>{if(on&&ctx.state!=='running')ctx.resume()};loop();
   const est=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
