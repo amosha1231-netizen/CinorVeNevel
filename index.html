@@ -87,28 +87,20 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
     <div class="scale"><span>נמוך</span><span>מדויק</span><span>גבוה</span></div>
   </div>
 
-  <div class="card player">
-    <h2>הנגן: מנגנים ושרים בלחיצה אחת</h2>
-    <p class="mute sm">הוסף שירים מהמכשיר פעם אחת (פלייבק, קריוקי, כל קובץ שמע). הם נשמרים בדף, ובפעם הבאה הם כבר כאן. כשאתה לוחץ נגן, המיקרופון, האוזניות והמחט נדלקים לבד.</p>
-    <div class="row"><label class="btn" for="file" style="display:inline-flex;align-items:center;margin:0">הוסף שירים</label><input type="file" id="file" accept="audio/*" multiple hidden></div>
-    <div id="songs"></div>
-    <button id="pp" class="btn pri" style="width:100%;margin-top:10px" disabled>▶ נגן ושיר</button>
-    <audio id="track" controls playsinline hidden></audio>
+
+  <div class="card">
+    <h2>מיקסר</h2>
+    <div><label for="vol">הקול שלך באוזניות <span id="vv">300%</span></label>
+    <input type="range" id="vol" min="0" max="800" value="300"></div>
+    <div style="margin-top:12px"><label for="voc">הקול של הזמר בשיר <span id="vocv">100%</span></label>
+    <input type="range" id="voc" min="0" max="100" value="100">
+    <p class="mute sm" style="margin:0">ב-0% נשארים בעיקר הכלים. עובד רק על שירים מהנגן בדף, לא על יוטיוב (ליוטיוב יש ווליום בתוך הסרטון).</p></div>
     <div style="margin-top:12px"><label for="tv">ווליום של השיר <span id="tvv">80%</span></label>
     <input type="range" id="tv" min="0" max="150" value="80">
     <div class="row" style="margin-top:0"><button class="btn" data-tv="0">שקט</button><button class="btn" data-tv="40">חלש</button><button class="btn" data-tv="80">רגיל</button><button class="btn" data-tv="130">חזק</button></div></div>
-    <div style="margin-top:12px"><label for="voc">הקול של הזמר בשיר <span id="vocv">100%</span></label>
-    <input type="range" id="voc" min="0" max="100" value="100">
-    <p class="mute sm" style="margin:0">ב-0% נשארים בעיקר הכלים. עובד טוב בשירים שבהם הזמר באמצע, ופחות בשירים אחרים. בקובץ מונו זה לא עובד.</p></div>
-    <label class="chk"><input type="checkbox" id="autorec" checked> להקליט אוטומטית בזמן שהשיר מתנגן</label>
-  </div>
-
-  <div class="card">
-    <div><label for="vol">הקול שלך באוזניות <span id="vv">200%</span></label>
-    <input type="range" id="vol" min="0" max="400" value="200"></div>
+    <div style="margin-top:12px"></div>
     <div><label for="rev">הד (ריוורב) <span id="rv">25%</span></label>
     <input type="range" id="rev" min="0" max="100" value="25"></div>
-    <p class="mute sm" style="margin:0">קצת הד גורם לקול להישמע מלא וקל יותר לשמוע אם אתה מדייק.</p>
   </div>
 
   <div class="card">
@@ -119,6 +111,16 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
     <div id="ythist"></div>
     <div id="ytbox"></div>
     <p class="mute sm" id="ytmsg" style="margin-top:8px">לחץ "התחל" למעלה לפני שאתה מפעיל את הסרטון. אם תעבור לאפליקציה או ללשונית אחרת, האייפון עלול להשהות את המיקרופון.</p>
+  </div>
+
+  <div class="card player">
+    <h2>הנגן: מנגנים ושרים בלחיצה אחת</h2>
+    <p class="mute sm">הוסף שירים מהמכשיר פעם אחת (פלייבק, קריוקי, כל קובץ שמע). הם נשמרים בדף, ובפעם הבאה הם כבר כאן. כשאתה לוחץ נגן, המיקרופון, האוזניות והמחט נדלקים לבד.</p>
+    <div class="row"><label class="btn" for="file" style="display:inline-flex;align-items:center;margin:0">הוסף שירים</label><input type="file" id="file" accept="audio/*" multiple hidden></div>
+    <div id="songs"></div>
+    <button id="pp" class="btn pri" style="width:100%;margin-top:10px" disabled>▶ נגן ושיר</button>
+    <audio id="track" controls playsinline hidden></audio>
+    <label class="chk"><input type="checkbox" id="autorec" checked> להקליט אוטומטית בזמן שהשיר מתנגן</label>
   </div>
 
   <div class="card">
@@ -148,7 +150,7 @@ let ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=false,trackSrc,trackG,
 
 function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
   ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-  lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.15;lim.connect(ctx.destination);
+  lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=4;lim.ratio.value=20;lim.attack.value=.003;lim.release.value=.15;lim.connect(ctx.destination);
   dry=ctx.createGain();wet=ctx.createGain();conv=ctx.createConvolver();conv.buffer=impulse(ctx);
   dry.connect(lim);conv.connect(wet).connect(lim);
   an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
