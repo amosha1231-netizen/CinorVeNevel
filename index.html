@@ -51,6 +51,15 @@ audio{width:100%;margin-top:10px}
 .notes .btn.k{background:#2a2d38}
 ul{margin:6px 0 0;padding-inline-start:20px}li{margin-bottom:4px}
 a{color:#8fb0ff}
+#songs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.song{display:flex;gap:6px;align-items:center}
+.song .nm{flex:1;text-align:start;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song.cur .nm{border-color:var(--acc)}
+.song .del{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:none}
+.yth{display:flex;flex-direction:column;gap:6px;margin-top:10px}.yth p{margin:0}
+.yth button{min-height:44px;text-align:start;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+label.chk{justify-content:flex-start;align-items:center;font-weight:400;margin:10px 0 0}
+label.chk input{width:22px;height:22px;accent-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -78,35 +87,43 @@ a{color:#8fb0ff}
     <div class="scale"><span>נמוך</span><span>מדויק</span><span>גבוה</span></div>
   </div>
 
+  <div class="card player">
+    <h2>הנגן: מנגנים ושרים בלחיצה אחת</h2>
+    <p class="mute sm">הוסף שירים מהמכשיר פעם אחת (פלייבק, קריוקי, כל קובץ שמע). הם נשמרים בדף, ובפעם הבאה הם כבר כאן. כשאתה לוחץ נגן, המיקרופון, האוזניות והמחט נדלקים לבד.</p>
+    <div class="row"><label class="btn" for="file" style="display:inline-flex;align-items:center;margin:0">הוסף שירים</label><input type="file" id="file" accept="audio/*" multiple hidden></div>
+    <div id="songs"></div>
+    <button id="pp" class="btn pri" style="width:100%;margin-top:10px" disabled>▶ נגן ושיר</button>
+    <audio id="track" controls playsinline hidden></audio>
+    <div style="margin-top:12px"><label for="tv">ווליום של השיר <span id="tvv">80%</span></label>
+    <input type="range" id="tv" min="0" max="150" value="80">
+    <div class="row" style="margin-top:0"><button class="btn" data-tv="0">שקט</button><button class="btn" data-tv="40">חלש</button><button class="btn" data-tv="80">רגיל</button><button class="btn" data-tv="130">חזק</button></div></div>
+    <div style="margin-top:12px"><label for="voc">הקול של הזמר בשיר <span id="vocv">100%</span></label>
+    <input type="range" id="voc" min="0" max="100" value="100">
+    <p class="mute sm" style="margin:0">ב-0% נשארים בעיקר הכלים. עובד טוב בשירים שבהם הזמר באמצע, ופחות בשירים אחרים. בקובץ מונו זה לא עובד.</p></div>
+    <label class="chk"><input type="checkbox" id="autorec" checked> להקליט אוטומטית בזמן שהשיר מתנגן</label>
+  </div>
+
   <div class="card">
     <div><label for="vol">הקול שלך באוזניות <span id="vv">200%</span></label>
     <input type="range" id="vol" min="0" max="400" value="200"></div>
     <div><label for="rev">הד (ריוורב) <span id="rv">25%</span></label>
     <input type="range" id="rev" min="0" max="100" value="25"></div>
-    <div><label for="tv">עוצמת רצועת הליווי מקובץ <span id="tvv">80%</span></label>
-    <input type="range" id="tv" min="0" max="150" value="80"></div>
     <p class="mute sm" style="margin:0">קצת הד גורם לקול להישמע מלא וקל יותר לשמוע אם אתה מדייק.</p>
   </div>
 
   <div class="card">
     <h2>שיר יחד עם סרטון מיוטיוב</h2>
-    <p class="mute sm">הדבק קישור והסרטון מתנגן בתוך הדף. כך תשמע גם אותו וגם את עצמך באותן אוזניות.</p>
+    <p class="mute sm">לא חובה. אם השיר לא נמצא אצלך כקובץ, אפשר להדביק קישור והסרטון יתנגן בתוך הדף.</p>
     <input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=..." aria-label="קישור ליוטיוב">
     <div class="row"><button class="btn pri" id="ytgo">טען סרטון</button><button class="btn" id="ytx">הסר</button></div>
+    <div id="ythist"></div>
     <div id="ytbox"></div>
     <p class="mute sm" id="ytmsg" style="margin-top:8px">לחץ "התחל" למעלה לפני שאתה מפעיל את הסרטון. אם תעבור לאפליקציה או ללשונית אחרת, האייפון עלול להשהות את המיקרופון.</p>
   </div>
 
   <div class="card">
-    <h2>רצועת ליווי מקובץ</h2>
-    <p class="mute sm">בחר קובץ שמע מהמכשיר (פלייבק, קריוקי). אפשר להקליט אותו יחד עם הקול שלך.</p>
-    <input type="file" id="file" accept="audio/*">
-    <audio id="track" controls playsinline hidden></audio>
-  </div>
-
-  <div class="card">
     <h2>הקלט ושמע אחר כך</h2>
-    <p class="mute sm">מקליט את הקול שלך ואת רצועת הליווי מהקובץ. סרטון יוטיוב לא נכנס להקלטה.</p>
+    <p class="mute sm">מקליט את הקול שלך ואת השיר מהנגן. סרטון יוטיוב לא נכנס להקלטה.</p>
     <div class="row"><button class="btn rec" id="rec">התחל הקלטה</button></div>
     <audio id="play" controls playsinline hidden></audio>
     <p class="sm" id="dl" hidden><a id="dla" download="singing">הורד את ההקלטה</a></p>
@@ -138,7 +155,7 @@ function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSessi
   mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';
   mono.connect(dry);mono.connect(conv);mono.connect(an);
   trackG=ctx.createGain();trackG.connect(ctx.destination);
-  recDest=ctx.createMediaStreamDestination();recG=ctx.createGain();mono.connect(recG).connect(recDest);trackG.connect(recDest);
+  recDest=null;recG=ctx.createGain();mono.connect(recG);
   ctx.onstatechange=()=>{if((on||trackSrc)&&ctx.state!=='running')ctx.resume()};
   setMix()}
  ctx.resume();return ctx}
@@ -149,6 +166,7 @@ function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').valu
  $('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';$('tvv').textContent=$('tv').value+'%';
  if(dry){dry.gain.value=v;wet.gain.value=v*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
 ['vol','rev','tv'].forEach(i=>$(i).oninput=setMix);
+document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{$('tv').value=b.dataset.tv;setMix()});
 
 function pitch(b,sr){
  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<0.015)return -1;
@@ -172,7 +190,7 @@ async function start(){
  $('st').textContent='מבקש גישה למיקרופון...';
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
-  ensureCtx(); // inside the tap, before the permission prompt
+  freshCtx(); // a new audio context for every start, made inside the tap, like the version that sounded right on iPhone
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0,channelCount:1}});
   await ctx.resume();
   src=ctx.createMediaStreamSource(stream);sp=ctx.createChannelSplitter(2);
@@ -194,27 +212,82 @@ $('go').onclick=()=>on?stop():start();
 
 // YouTube
 function ytId(u){u=u.trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
+// last 5 videos, kept in this browser
+const YK='cinor-yt';const ytH=()=>{try{return JSON.parse(localStorage.getItem(YK))||[]}catch(e){return[]}};
+function ytSave(h){try{localStorage.setItem(YK,JSON.stringify(h))}catch(e){}renderYt()}
+function renderYt(){const h=ytH(),box=$('ythist');box.textContent='';box.className=h.length?'yth':'';if(!h.length)return;
+ const t=document.createElement('p');t.className='mute sm';t.textContent='סרטונים אחרונים:';box.appendChild(t);
+ h.forEach(v=>{const b=document.createElement('button');b.textContent=v.title||v.id;b.onclick=()=>{$('yt').value='https://youtu.be/'+v.id;$('ytgo').click()};box.appendChild(b)})}
+function ytRemember(id){let h=ytH().filter(v=>v.id!==id);const old=ytH().find(v=>v.id===id);h.unshift({id,title:old&&old.title});ytSave(h.slice(0,5));
+ if(!old||!old.title)fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.title)return;ytSave(ytH().map(v=>v.id===id?{id,title:j.title}:v))}).catch(()=>{})}
+renderYt();
 $('ytgo').onclick=()=>{const id=ytId($('yt').value);const b=$('ytbox');
  if(!id){b.textContent='';$('ytmsg').textContent='לא זיהיתי קישור של יוטיוב. נסה להעתיק את הכתובת מחדש.';return}
+ ytRemember(id);
  const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='סרטון';
  b.textContent='';b.appendChild(f);ensureCtx();
  $('ytmsg').textContent=on?'לחץ נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.':'לחץ "התחל" למעלה ואז נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.'};
 $('ytx').onclick=()=>{$('ytbox').textContent='';$('yt').value=''};
 $('yt').onkeydown=e=>{if(e.key==='Enter')$('ytgo').click()};
 
-// backing track
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const a=$('track');a.src=URL.createObjectURL(f);a.hidden=false;ensureCtx();
- if(!trackSrc){trackSrc=ctx.createMediaElementSource(a);trackSrc.connect(trackG)}};
+// player: songs saved in the browser (IndexedDB); play = mic + needle + (optional) recording
+let A=$('track');let songs=[],cur=-1,curUrl,autoRecOn=false,db;
+function idb(){return db||(db=new Promise((ok,no)=>{const r=indexedDB.open('cinor',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function tx(mode,fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('songs',mode),st=t.objectStore('songs'),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})}
+function renderSongs(){const box=$('songs');box.textContent='';
+ songs.forEach((s,i)=>{const row=document.createElement('div');row.className='song'+(i===cur?' cur':'');
+  const b=document.createElement('button');b.className='nm';b.textContent=(i===cur&&!A.paused?'▶ ':'')+s.name;b.onclick=()=>{pick(i);playSing()};
+  const x=document.createElement('button');x.className='del';x.textContent='✕';x.setAttribute('aria-label','מחק את '+s.name);x.onclick=()=>delSong(i);
+  row.append(b,x);box.appendChild(row)});
+ $('pp').disabled=!songs.length;$('pp').textContent=A.paused?'▶ נגן ושיר':'⏸ עצור את השיר'}
+function pick(i){if(i===cur)return;cur=i;if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(songs[i].blob);A.src=curUrl;A.hidden=false;renderSongs()}
+async function loadSongs(){try{songs=await tx('readonly',st=>st.getAll())||[]}catch(e){songs=[]}if(songs.length)pick(0);renderSongs()}
+async function delSong(i){const s=songs[i];try{await tx('readwrite',st=>st.delete(s.id))}catch(e){}songs.splice(i,1);
+ if(i===cur){A.pause();A.removeAttribute('src');A.hidden=true;cur=-1;if(songs.length)pick(0)}else if(i<cur)cur--;renderSongs()}
+$('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;ensureCtx();hookTrack();
+ for(const f of fs){const s={name:f.name.replace(/\.[^.]+$/,''),blob:f};try{s.id=await tx('readwrite',st=>st.add({name:s.name,blob:f}))}catch(err){$('st').textContent='השיר נוסף, אבל לא הצלחתי לשמור אותו לפעם הבאה.'}songs.push(s)}
+ pick(songs.length-fs.length)};
+// vocal remover: singers are usually mixed in the centre (same in left and right).
+// out = side (L-R, keeps the instruments panned to the sides) + v*mid + (1-v)*low part of mid (keeps bass and kick)
+let vocG,lowG;
+// iPhone: an audio context made before the mic opens can stay on the quiet "no mic" route, so the voice comes back weak.
+// So when the mic starts, throw away any old context and build a new one. The song element must be replaced too,
+// because one <audio> can only be connected to one context.
+function freshCtx(){if(!ctx){ensureCtx();return}
+ const was=!A.paused,t=A.currentTime;try{ctx.close()}catch(e){}ctx=null;vocG=lowG=null;
+ if(trackSrc){trackSrc=null;const n=A.cloneNode(false);A.pause();A.replaceWith(n);A=n;bindA();
+  if(t)n.addEventListener('loadedmetadata',()=>{n.currentTime=t},{once:true});if(was)n.play().catch(()=>{})}
+ ensureCtx()}
+function hookTrack(){ensureCtx();if(trackSrc)return;trackSrc=ctx.createMediaElementSource(A);
+ const up=ctx.createGain();up.channelCount=2;up.channelCountMode='explicit';up.channelInterpretation='speakers';const sp2=ctx.createChannelSplitter(2);trackSrc.connect(up).connect(sp2);
+ const mid=ctx.createGain();mid.gain.value=.5;mid.channelCount=1;mid.channelCountMode='explicit';sp2.connect(mid,0);sp2.connect(mid,1);
+ const sL=ctx.createGain(),sR=ctx.createGain(),side=ctx.createGain(),inv=ctx.createGain();sL.gain.value=.5;sR.gain.value=-.5;inv.gain.value=-1;
+ sp2.connect(sL,0);sp2.connect(sR,1);sL.connect(side);sR.connect(side);
+ const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=160;mid.connect(lp);
+ vocG=ctx.createGain();lowG=ctx.createGain();mid.connect(vocG);lp.connect(lowG);
+ const mg=ctx.createChannelMerger(2);[vocG,lowG].forEach(n=>{n.connect(mg,0,0);n.connect(mg,0,1)});
+ side.connect(mg,0,0);side.connect(inv).connect(mg,0,1);mg.connect(trackG);setVoc()}
+function setVoc(){const v=$('voc').value/100;$('vocv').textContent=$('voc').value+'%';if(vocG){vocG.gain.value=v;lowG.gain.value=1-v}}
+$('voc').oninput=setVoc;
+async function playSing(){if(cur<0){$('file').click();return}if(!on)await start();hookTrack();A.play().catch(()=>{})}
+$('pp').onclick=()=>A.paused?playSing():A.pause();
+function bindA(){
+A.onplay=()=>{if(!on){A.pause();playSing();return}hookTrack();renderSongs();
+ if(on&&$('autorec').checked&&!recording){startRec();autoRecOn=true}};
+A.onpause=()=>{renderSongs();if(autoRecOn&&recording)stopRec();autoRecOn=false}}
+bindA();
+loadSongs();
 
 // recording
 function startRec(){if(!on){$('st').textContent='לחץ קודם "התחל" כדי שהמיקרופון יהיה פעיל.';return}
  const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'];const mt=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
  if(!window.MediaRecorder){$('st').textContent='הדפדפן הזה לא תומך בהקלטה.';return}
+ if(!recDest){recDest=ctx.createMediaStreamDestination();recG.connect(recDest);trackG.connect(recDest)}
  chunks=[];mr=new MediaRecorder(recDest.stream,mt?{mimeType:mt}:{});mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
  mr.onstop=()=>{const type=mr.mimeType||mt||'audio/mp4';const bl=new Blob(chunks,{type});const u=URL.createObjectURL(bl);const p=$('play');p.src=u;p.hidden=false;
   const ext=type.includes('webm')?'webm':'m4a';$('dla').href=u;$('dla').download='singing.'+ext;$('dl').hidden=false};
  mr.start();recording=true;$('rec').textContent='עצור הקלטה';$('play').hidden=true;$('dl').hidden=true}
-function stopRec(){try{mr.stop()}catch(e){}recording=false;$('rec').textContent='התחל הקלטה'}
+function stopRec(){try{mr.stop()}catch(e){}recording=false;autoRecOn=false;$('rec').textContent='התחל הקלטה'}
 $('rec').onclick=()=>recording?stopRec():startRec();
 
 // reference tones
