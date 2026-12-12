@@ -277,7 +277,7 @@ function buildKb(el){let w='',b='',wi=0;const isB=i=>BL.includes(i%12),wc=[...Ar
 
 // sound. iPhone mutes Web Audio when the ring switch is off, so ask for the "playback" channel and also start a silent <audio>.
 let ac,master,silent;
-function audioOn(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function audioOn(){try{if(navigator.audioSession&&window.top===window)navigator.audioSession.type='playback'}catch(e){}
  if(!silent){try{silent=document.createElement('audio');silent.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=';silent.play().catch(()=>{})}catch(e){}}
  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=1;const cp=ac.createDynamicsCompressor();master.connect(cp);cp.connect(ac.destination)}
  if(ac.state!=='running')ac.resume();return ac}
