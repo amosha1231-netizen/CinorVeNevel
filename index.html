@@ -121,9 +121,23 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
   </div>
 
 
+  <div class="card">
+    <h2>שיר יחד עם סרטון מיוטיוב</h2>
+    <div id="ytctl">
+    <p class="mute sm">לא חובה. אם השיר לא נמצא אצלך כקובץ, אפשר להדביק קישור והסרטון יתנגן בתוך הדף.</p>
+    <input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=..." aria-label="קישור ליוטיוב">
+    <div class="row"><button class="btn pri" id="ytgo">טען סרטון</button><button class="btn" id="ytx">הסר</button></div>
+    <div id="ythist"></div>
+    </div>
+    <div class="row" id="ytbar" hidden style="margin-top:0"><button class="btn" id="ytchg">החלף סרטון</button><button class="btn" id="ytx2">הסר</button></div>
+    <div id="ytbox"></div>
+    <p class="mute sm" id="ytmsg" style="margin-top:8px">לחץ "התחל" למעלה לפני שאתה מפעיל את הסרטון. אם תעבור לאפליקציה או ללשונית אחרת, האייפון עלול להשהות את המיקרופון.</p>
+  </div>
+
   <div class="card" id="chcard">
     <h2>האקורד עכשיו</h2>
     <p class="mute sm" id="chmsg">בחר שיר בנגן למטה. הדף ינתח אותו פעם אחת ויראה את האקורדים תוך כדי נגינה. זה ניחוש של המחשב (רק מז'ור ומינור), לא תמיד מדויק, ועובד רק על שירים מהנגן בדף ולא על יוטיוב.</p>
+    <p class="sm" id="chyt" hidden style="color:#ffb35c">אקורדים לא זמינים כשהשיר מתנגן מיוטיוב. הסרטון מתנגן אצל יוטיוב ולא עובר דרך הדף, ואין דרך חוקית להאזין לצליל שלו מכאן או להוריד אותו כדי לנתח אותו. כדי לראות אקורדים, הוסף את השיר כקובץ בנגן למטה.</p>
     <div id="chprog" hidden><div id="chprogb"></div></div>
     <div class="chrow"><div id="chnow">—</div><div class="chnext"><span class="mute sm">הבא</span><div id="chnext">&nbsp;</div><div class="nb"><div id="chbar"></div></div><div id="chafter"></div></div></div>
     <div id="chtones"></div>
@@ -139,22 +153,13 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
     <div style="margin-top:12px"><label for="voc">הקול של הזמר בשיר <span id="vocv">100%</span></label>
     <input type="range" id="voc" min="0" max="100" value="100">
     <p class="mute sm" style="margin:0">ב-0% נשארים בעיקר הכלים. עובד רק על שירים מהנגן בדף, לא על יוטיוב (ליוטיוב יש ווליום בתוך הסרטון).</p></div>
-    <div style="margin-top:12px"><label for="tv">ווליום של השיר <span id="tvv">80%</span></label>
-    <input type="range" id="tv" min="0" max="150" value="80">
-    <div class="row" style="margin-top:0"><button class="btn" data-tv="0">שקט</button><button class="btn" data-tv="40">חלש</button><button class="btn" data-tv="80">רגיל</button><button class="btn" data-tv="130">חזק</button></div></div>
+    <div style="margin-top:12px"><label for="tv">ווליום של השיר <span id="tvv">100%</span></label>
+    <input type="range" id="tv" min="0" max="150" value="100">
+    <div class="row" style="margin-top:0"><button class="btn" data-tv="0">שקט</button><button class="btn" data-tv="40">חלש</button><button class="btn" data-tv="100">רגיל</button><button class="btn" data-tv="130">חזק</button></div></div>
     <div style="margin-top:12px"></div>
     <div><label for="rev">הד (ריוורב) <span id="rv">25%</span></label>
     <input type="range" id="rev" min="0" max="100" value="25"></div>
-  </div>
-
-  <div class="card">
-    <h2>שיר יחד עם סרטון מיוטיוב</h2>
-    <p class="mute sm">לא חובה. אם השיר לא נמצא אצלך כקובץ, אפשר להדביק קישור והסרטון יתנגן בתוך הדף.</p>
-    <input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=..." aria-label="קישור ליוטיוב">
-    <div class="row"><button class="btn pri" id="ytgo">טען סרטון</button><button class="btn" id="ytx">הסר</button></div>
-    <div id="ythist"></div>
-    <div id="ytbox"></div>
-    <p class="mute sm" id="ytmsg" style="margin-top:8px">לחץ "התחל" למעלה לפני שאתה מפעיל את הסרטון. אם תעבור לאפליקציה או ללשונית אחרת, האייפון עלול להשהות את המיקרופון.</p>
+    <button class="btn" id="mixreset" style="width:100%;margin-top:14px">אפס את כל העוצמות לברירת מחדל</button>
   </div>
 
   <div class="card player">
@@ -235,6 +240,7 @@ function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').valu
  if(dry){dry.gain.value=tOn?0:v;wet.gain.value=tOn?0:v*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
 ['vol','rev','tv'].forEach(i=>$(i).oninput=setMix);
 document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{$('tv').value=b.dataset.tv;setMix()});
+$('mixreset').onclick=()=>{$('vol').value=300;$('voc').value=100;$('tv').value=100;$('rev').value=25;setMix();setVoc()};
 
 function pitch(b,sr,gate=0.015,sub=false){
  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<gate)return -1;
@@ -294,10 +300,13 @@ renderYt();
 $('ytgo').onclick=()=>{const id=ytId($('yt').value);const b=$('ytbox');
  if(!id){b.textContent='';$('ytmsg').textContent='לא זיהיתי קישור של יוטיוב. נסה להעתיק את הכתובת מחדש.';return}
  ytRemember(id);
+ $('ytctl').hidden=true;$('ytbar').hidden=false;$('chyt').hidden=false;
  const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='סרטון';
  b.textContent='';b.appendChild(f);ensureCtx();
  $('ytmsg').textContent=on?'לחץ נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.':'לחץ "התחל" למעלה ואז נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.'};
-$('ytx').onclick=()=>{$('ytbox').textContent='';$('yt').value=''};
+const ytReset=()=>{$('ytbox').textContent='';$('yt').value='';$('ytctl').hidden=false;$('ytbar').hidden=true;$('chyt').hidden=true};
+$('ytx').onclick=ytReset;$('ytx2').onclick=ytReset;
+$('ytchg').onclick=()=>{$('ytctl').hidden=false;$('ytbar').hidden=true;$('yt').focus()};
 $('yt').onkeydown=e=>{if(e.key==='Enter')$('ytgo').click()};
 
 // player: songs saved in the browser (IndexedDB); play = mic + needle + (optional) recording
