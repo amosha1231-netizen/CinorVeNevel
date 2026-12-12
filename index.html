@@ -154,10 +154,10 @@ h2{font-size:17px;margin:0 0 8px}
     <div class="row"><button class="btn pri" id="ytgo">טען סרטון</button><button class="btn" id="ytx">הסר</button></div>
     <div id="ythist"></div>
     </div>
-    <div class="row" id="ytbar" hidden style="margin-top:0"><button class="btn" id="ytchg">החלף סרטון</button><button class="btn" id="ytx2">הסר</button></div>
+    <div class="row" id="ytbar" hidden style="margin-top:0"><button class="btn" id="ytchg">החלף סרטון</button><button class="btn" id="ytx2">הסר</button><a class="btn" id="ytopen" target="_blank" rel="noopener" style="display:none;align-items:center;text-decoration:none">פתח בלשונית נפרדת</a></div>
     <div id="ytbox"></div>
     <div class="row" style="margin-top:12px"><button class="btn" id="tabcap">🖥️ האזן לצליל מלשונית אחרת (במחשב)</button></div>
-    <p class="mute sm" id="tabmsg" style="margin:6px 0 0">במחשב אפשר לפתוח את השיר ביוטיוב בלשונית אחרת, ללחוץ כאן ולבחור אותה עם "שתף אודיו של הלשונית". הדף יקשיב לצליל ויציג את הזמר והאקורדים בזמן אמת, בלי להוריד כלום.</p>
+    <p class="mute sm" id="tabmsg" style="margin:6px 0 0">במחשב אפשר ללחוץ על "פתח בלשונית נפרדת" (מופיע אחרי שטוענים סרטון) או לפתוח את השיר ביוטיוב בלשונית אחרת, ללחוץ כאן ולבחור אותה עם "שתף אודיו של הלשונית". הדף יקשיב לצליל ויציג את הזמר והאקורדים בזמן אמת, בלי להוריד כלום. עדיף לשונית נפרדת ולא הסרטון שבתוך הדף, כי אחרת הדף ישמע גם את הקול שלך.</p>
     <p class="mute sm" id="ytmsg" style="margin-top:8px">לחץ "התחל" למעלה לפני שאתה מפעיל את הסרטון. אם תעבור לאפליקציה או ללשונית אחרת, האייפון עלול להשהות את המיקרופון.</p>
   </div>
 
@@ -382,7 +382,7 @@ $('ytgo').onclick=()=>loadYt(ytId($('yt').value));
 function loadYt(id){const b=$('ytbox');
  if(!id){b.textContent='';$('ytmsg').textContent='לא זיהיתי קישור של יוטיוב. הדבק את הקישור בתיבה ולחץ "טען סרטון".';return}
  ytRemember(id);
- $('ytctl').hidden=true;$('ytbar').hidden=false;$('chyt').hidden=false;$('mixyt').hidden=false;
+ $('ytopen').href='https://www.youtube.com/watch?v='+id;$('ytopen').style.display=(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)?'inline-flex':'none';$('ytctl').hidden=true;$('ytbar').hidden=false;$('chyt').hidden=false;$('mixyt').hidden=false;
  const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='סרטון';
  b.textContent='';b.appendChild(f);ensureCtx();
  $('ytmsg').textContent=on?'לחץ נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.':'לחץ "התחל" למעלה ואז נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.'}
