@@ -156,13 +156,15 @@ h2{font-size:17px;margin:0 0 8px}
     </div>
     <div class="row" id="ytbar" hidden style="margin-top:0"><button class="btn" id="ytchg">החלף סרטון</button><button class="btn" id="ytx2">הסר</button></div>
     <div id="ytbox"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="tabcap">🖥️ האזן לצליל מלשונית אחרת (במחשב)</button></div>
+    <p class="mute sm" id="tabmsg" style="margin:6px 0 0">במחשב אפשר לפתוח את השיר ביוטיוב בלשונית אחרת, ללחוץ כאן ולבחור אותה עם "שתף אודיו של הלשונית". הדף יקשיב לצליל ויציג את הזמר והאקורדים בזמן אמת, בלי להוריד כלום.</p>
     <p class="mute sm" id="ytmsg" style="margin-top:8px">לחץ "התחל" למעלה לפני שאתה מפעיל את הסרטון. אם תעבור לאפליקציה או ללשונית אחרת, האייפון עלול להשהות את המיקרופון.</p>
   </div>
 
   <div class="card" id="chcard">
     <div class="chh"><h2>האקורד עכשיו</h2><button class="btn" id="chhide">הסתר</button></div>
     <p class="mute sm" id="chmsg">בחר שיר בנגן למטה. הדף ינתח אותו פעם אחת ויראה את האקורדים תוך כדי נגינה. זה ניחוש של המחשב (רק מז'ור ומינור), לא תמיד מדויק, ועובד רק על שירים מהנגן בדף ולא על יוטיוב.</p>
-    <p class="sm" id="chyt" hidden style="color:#ffb35c">אקורדים לא זמינים כשהשיר מתנגן מיוטיוב. הסרטון מתנגן אצל יוטיוב ולא עובר דרך הדף, ואין דרך חוקית להאזין לצליל שלו מכאן או להוריד אותו כדי לנתח אותו. כדי לראות אקורדים, הוסף את השיר כקובץ בנגן למטה.</p>
+    <p class="sm" id="chyt" hidden style="color:#ffb35c">אקורדים לא זמינים לסרטון שמתנגן בתוך הדף, כי הצליל שלו לא עובר דרך הדף. במחשב אפשר ללחוץ על "האזן לצליל מלשונית אחרת" בכרטיס היוטיוב. אחרת, הוסף את השיר כקובץ בנגן למטה.</p>
     <div id="chprog" hidden><div id="chprogb"></div></div>
     <div class="chrow"><div id="chnow">—</div><div class="chnext"><span class="mute sm">הבא</span><div id="chnext">&nbsp;</div><div class="nb"><div id="chbar"></div></div><div id="chafter"></div></div></div>
     <div id="chtones"></div>
@@ -345,6 +347,7 @@ async function start(){
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
   freshCtx(); // a new audio context for every start, made inside the tap, like the version that sounded right on iPhone
+  if(liveOn)liveBuild();
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0,channelCount:1}});
   await ctx.resume();
   src=ctx.createMediaStreamSource(stream);sp=ctx.createChannelSplitter(2);
@@ -502,36 +505,82 @@ const melAt=t=>{if(!mel)return 0;const i=Math.round((t-mel.t0)/mel.hop);return i
 let gTick=0,gUser=[],gK=0,gC=60,gS=18,gFrame=0,gBase='';
 const gLat=()=>ctx?((ctx.baseLatency||0)+(ctx.outputLatency||0)):0;
 const GN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-function gAdd(f){if(!(f>0))return;const singer=mel&&A&&!A.paused,base=singer?'s':'c',t=singer?A.currentTime-gLat():performance.now()/1000;
+let liveOn=false,gSing=[];
+const sMode=()=>liveOn?'l':(mel&&A&&!A.paused?'f':'');
+const singerAt=t=>{const md=sMode();if(md==='f')return melAt(t);if(md==='l'){for(let i=gSing.length-1;i>=0;i--){const q=gSing[i];if(q.t<t-.15)break;if(Math.abs(q.t-t)<.15)return q.m}}return 0};
+function gAdd(f){if(!(f>0))return;const md=sMode(),base=md||'c',t=md==='f'?A.currentTime-gLat():performance.now()/1000;
  if(base!==gBase){gUser=[];gBase=base;gK=0}
- let m=69+12*Math.log2(f/440);if(singer){const sg=melAt(t);if(sg)gK=12*Math.round((sg-m)/12)}else gK=0;
+ let m=69+12*Math.log2(f/440);if(md){const sg=singerAt(t);if(sg)gK=12*Math.round((sg-m)/12)}else gK=0;
  gUser.push({t,m:m+gK});if(gUser.length>400)gUser.splice(0,gUser.length-300)}
 function gDraw(){const cv=$('gcv');if(!cv||!cv.offsetParent)return;const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
- const singer=mel&&A&&!A.paused,now=singer?A.currentTime-gLat():performance.now()/1000,past=6,fut=singer?3:0,tot=past+fut,X=t=>(t-(now-past))/tot*w,nowX=X(now);
+ const md=sMode(),singer=!!md,now=md==='f'?A.currentTime-gLat():performance.now()/1000,past=6,fut=md==='f'?3:0,tot=past+fut,X=t=>(t-(now-past))/tot*w,nowX=X(now);
  // vertical range: around what the singer and you are doing
  let lo=1e9,hi=-1e9;const take=v=>{if(v>0){lo=Math.min(lo,v);hi=Math.max(hi,v)}};
- if(singer)for(let t=now-past;t<=now+fut;t+=.2)take(melAt(t));
+ if(md==='f')for(let t=now-past;t<=now+fut;t+=.2)take(melAt(t));else if(md==='l')gSing.forEach(q=>{if(q.t>now-past)take(q.m)});
  gUser.forEach(p=>{if(p.t>now-past)take(p.m)});
  if(hi>lo-1e8&&hi>=lo){const tc=(lo+hi)/2,ts=Math.max(16,hi-lo+8);gC+=(tc-gC)*.06;gS+=(ts-gS)*.06}
  const Y=m=>h/2-(m-gC)/gS*h;
  g.font='11px system-ui';g.textAlign='left';
  for(let m=Math.ceil(gC-gS/2);m<=gC+gS/2;m++){const pc=((m%12)+12)%12;if([1,3,6,8,10].includes(pc))continue;g.strokeStyle=pc===0?'#ffffff22':'#ffffff0f';g.lineWidth=1;g.beginPath();g.moveTo(0,Y(m));g.lineTo(w,Y(m));g.stroke();g.fillStyle='#8a90a0';g.fillText(GN[pc]+(pc===0?Math.floor(m/12)-1:''),4,Y(m)-2)}
  g.strokeStyle='#ffffff55';g.lineWidth=1;g.beginPath();g.moveTo(nowX,0);g.lineTo(nowX,h);g.stroke();
- if(singer){g.strokeStyle='#5aa9ff';g.lineWidth=5;g.lineCap='round';g.beginPath();let pen=false;const step=mel.hop;
+ if(md==='l'){g.strokeStyle='#5aa9ff';g.lineWidth=5;g.lineCap='round';g.beginPath();let pen=false,lt=0;gSing.forEach(q=>{if(q.t<now-past)return;const x=X(q.t),y=Y(q.m);if(pen&&q.t-lt<.2)g.lineTo(x,y);else g.moveTo(x,y);pen=true;lt=q.t});g.stroke()}
+ if(md==='f'){g.strokeStyle='#5aa9ff';g.lineWidth=5;g.lineCap='round';g.beginPath();let pen=false;const step=mel.hop;
   for(let t=now-past;t<=now+fut;t+=step){const v=melAt(t);if(v){const x=X(t),y=Y(v);if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true}}else pen=false}g.stroke()}
- if(singer){const sv=melAt(now);if(sv){g.fillStyle='#5aa9ff';g.font='bold 14px system-ui';g.textAlign='left';g.fillText('הזמר',Math.min(nowX+8,w-44),Math.max(16,Y(sv)-10))}}
+ if(singer){const sv=singerAt(now);if(sv){g.fillStyle='#5aa9ff';g.font='bold 14px system-ui';g.textAlign='left';g.fillText('הזמר',Math.min(nowX+8,w-44),Math.max(16,Y(sv)-10))}}
  g.lineWidth=4;g.lineCap='round';
- for(let i=1;i<gUser.length;i++){const a=gUser[i-1],b=gUser[i];if(b.t<now-past||b.t-a.t>.2||Math.abs(b.m-a.m)>4)continue;const sg=singer?melAt(b.t):0;g.strokeStyle=!sg||Math.abs(b.m-sg)>.8?'#ff5d73':'#2fbf7a';g.beginPath();g.moveTo(X(a.t),Y(a.m));g.lineTo(X(b.t),Y(b.m));g.stroke()}
+ for(let i=1;i<gUser.length;i++){const a=gUser[i-1],b=gUser[i];if(b.t<now-past||b.t-a.t>.2||Math.abs(b.m-a.m)>4)continue;const sg=singer?singerAt(b.t):0;g.strokeStyle=!sg||Math.abs(b.m-sg)>.8?'#ff5d73':'#2fbf7a';g.beginPath();g.moveTo(X(a.t),Y(a.m));g.lineTo(X(b.t),Y(b.m));g.stroke()}
  {const lp=gUser[gUser.length-1];if(lp&&lp.t>now-.5){g.fillStyle='#ffffff';g.font='bold 14px system-ui';g.textAlign='left';g.fillText('אתה',Math.min(X(lp.t)+8,w-40),Math.min(h-6,Math.max(16,Y(lp.m)+18)))}}
- if(++gFrame%10===0&&(singer||gUser.length)){let sum=0,n=0;if(singer)for(let i=gUser.length-1;i>=0&&gUser[i].t>now-.8;i--){const sg=melAt(gUser[i].t);if(sg){sum+=gUser[i].m-sg;n++}}
+ if(++gFrame%10===0&&(singer||gUser.length)){let sum=0,n=0;if(singer)for(let i=gUser.length-1;i>=0&&gUser[i].t>now-.8;i--){const sg=singerAt(gUser[i].t);if(sg){sum+=gUser[i].m-sg;n++}}
   const T=$('gtxt');if(singer&&n>3){const d=sum/n;T.style.color=Math.abs(d)<.6?'var(--ok)':'#ffb35c';T.textContent=Math.abs(d)<.6?'בדיוק על הזמר ✓':(d<0?'אתה נמוך מהזמר ב-':'אתה גבוה מהזמר ב-')+Math.abs(d).toFixed(1)+' חצאי טונים'}
   else if(singer){T.style.color='';T.textContent=''}}}
+// ---- live listening to another tab (desktop Chrome/Edge: share tab audio). Nothing is downloaded or stored.
+let liveStream,liveSrc,liveHP,liveLP,liveAn,liveFft,liveTd,liveFd,liveRaf=0,liveFr=0,liveLoudV=0,liveLast=[],liveCh=24,liveChroma=new Float32Array(12);
+function liveBuild(){if(!liveStream)return;const c=ensureCtx();
+ liveSrc=c.createMediaStreamSource(new MediaStream(liveStream.getAudioTracks()));
+ liveHP=c.createBiquadFilter();liveHP.type='highpass';liveHP.frequency.value=100;liveLP=c.createBiquadFilter();liveLP.type='lowpass';liveLP.frequency.value=1000;
+ liveAn=c.createAnalyser();liveAn.fftSize=4096;liveTd=new Float32Array(4096);
+ liveFft=c.createAnalyser();liveFft.fftSize=8192;liveFft.smoothingTimeConstant=0;liveFd=new Float32Array(4096);
+ liveSrc.connect(liveHP);liveHP.connect(liveLP);liveLP.connect(liveAn);liveSrc.connect(liveFft)}
+// one frame of the same pitch method as the song analysis (normalised autocorrelation on a 4x down-sampled frame)
+function livePitch(b,sr){const f=4,n=Math.floor(b.length/f),y=new Float32Array(n);for(let i=0;i<n;i++){let q=0;for(let k=0;k<f;k++)q+=b[i*f+k];y[i]=q/f}
+ const s2=sr/f,W=Math.min(n-170,Math.round(s2*.06)),min=Math.max(2,Math.floor(s2/800)),max=Math.ceil(s2/80);if(W<200)return 0;
+ let e0=0;for(let i=0;i<W;i++)e0+=y[i]*y[i];const rms=Math.sqrt(e0/W);liveLoudV=Math.max(rms,liveLoudV*.995);if(rms<.004||rms<.15*liveLoudV)return 0;
+ const sq=new Float64Array(n+1);for(let i=0;i<n;i++)sq[i+1]=sq[i]+y[i]*y[i];const c=new Float32Array(max+2);
+ for(let l=min;l<=max;l++){let d=0;for(let i=0;i<W;i++)d+=y[i]*y[i+l];c[l]=2*d/(e0+(sq[l+W]-sq[l])+1e-12)}
+ let best=0;const pk=[];for(let l=min+1;l<max;l++)if(c[l]>0&&c[l]>c[l-1]&&c[l]>=c[l+1]){pk.push(l);if(c[l]>best)best=c[l]}
+ if(best<.6)return 0;const L=pk.find(k=>c[k]>=.6*best),a=c[L-1],bb=c[L],g=c[L+1],dd=a-2*bb+g,sh=dd?.5*(a-g)/dd:0;return 69+12*Math.log2(s2/(L+sh)/440)}
+function liveChord(){liveFft.getFloatFrequencyData(liveFd);const sr=ctx.sampleRate,N=liveFft.fftSize,c=new Float32Array(12);let tot=0;
+ for(let k=1;k<liveFd.length;k++){const f=k*sr/N;if(f<80||f>2000)continue;const m=Math.pow(10,liveFd[k]/20);const pc=((Math.round(12*Math.log2(f/440))+69)%12+12)%12;c[pc]+=Math.sqrt(m);tot+=m}
+ let n=0;for(let p=0;p<12;p++){liveChroma[p]=.93*liveChroma[p]+.07*c[p];n+=liveChroma[p]*liveChroma[p]}n=Math.sqrt(n);
+ if(tot<1e-6||n<1e-4)return 24;let best=24,bs=0,cur=-1;const sc=[];
+ for(let ch=0;ch<24;ch++){const t=chTones(ch),v=(liveChroma[t[0]]+liveChroma[t[1]]+liveChroma[t[2]])/Math.sqrt(3)/n;sc[ch]=v;if(v>bs){bs=v;best=ch}}
+ if(liveCh<24&&sc[liveCh]>=bs*.92)return liveCh;return bs>.55?best:24}
+function liveLoop(){if(!liveOn)return;liveRaf=requestAnimationFrame(liveLoop);if(++liveFr%2)return;
+ if(!liveAn||ctx.state==='closed')return;
+ liveAn.getFloatTimeDomainData(liveTd);const m=livePitch(liveTd,ctx.sampleRate);
+ if(m>0){liveLast.push(m);if(liveLast.length>3)liveLast.shift();const med=[...liveLast].sort((a,b)=>a-b)[liveLast.length>>1];gSing.push({t:performance.now()/1000+gLat(),m:med});if(gSing.length>400)gSing.splice(0,gSing.length-300)}else liveLast=[];
+ const ch=liveChord();if(ch!==liveCh){liveCh=ch;chShow(ch)}
+ if(!on)gDraw()}
+function liveStop(msg){liveOn=false;cancelAnimationFrame(liveRaf);try{liveStream&&liveStream.getTracks().forEach(t=>t.stop())}catch(e){}
+ try{liveSrc&&liveSrc.disconnect()}catch(e){}liveStream=liveSrc=liveAn=liveFft=null;gSing=[];$('tabcap').textContent='🖥️ האזן לצליל מלשונית אחרת (במחשב)';
+ $('chmsg').textContent='בחר שיר בנגן למטה. הדף ינתח אותו פעם אחת ויראה את האקורדים תוך כדי נגינה. זה ניחוש של המחשב (רק מז\'ור ומינור), לא תמיד מדויק.';$('chyt').hidden=$('ytbar').hidden;
+ chShow(-1);if(msg)$('tabmsg').textContent=msg}
+$('tabcap').onclick=async()=>{if(liveOn){liveStop('ההאזנה הופסקה.');return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){$('tabmsg').textContent='הדפדפן הזה לא מאפשר שיתוף אודיו של לשונית. זה קורה באייפון ובאנדרואיד. זה עובד במחשב, בכרום או באדג\'.';return}
+ try{liveStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){liveStream=null;$('tabmsg').textContent=e&&e.name==='NotAllowedError'?'לא נבחרה לשונית. נסה שוב ובחר את הלשונית של השיר.':'לא הצלחתי להתחיל שיתוף: '+(e&&e.message||e);return}
+ if(!liveStream.getAudioTracks().length){liveStream.getTracks().forEach(t=>t.stop());liveStream=null;$('tabmsg').textContent='לא שותף אודיו. בחלון הבחירה לחץ על "לשונית" ובחר את לשונית היוטיוב, וסמן "שתף אודיו של הלשונית".';return}
+ liveStream.getTracks().forEach(t=>t.onended=()=>{if(liveOn)liveStop('השיתוף הסתיים.')});
+ liveOn=true;gSing=[];liveLast=[];liveCh=24;liveBuild();$('tabcap').textContent='⏹ הפסק האזנה לצליל הלשונית';
+ $('tabmsg').textContent='מאזין. נגן את השיר בלשונית שבחרת. אל תסגור אותה.';$('chmsg').textContent='אקורד חי מהלשונית. זה ניחוש בזמן אמת, פחות מדויק מניתוח של קובץ, ורק מז\'ור ומינור.';$('chyt').hidden=true;
+ liveRaf=requestAnimationFrame(liveLoop)};
 // what the graph is waiting for, shown over the graph so it is never just an empty box
 function gStateText(){const yt=!$('ytbar').hidden;
+ if(liveOn){const last=gSing.length?gSing[gSing.length-1].t:0;if(performance.now()/1000-last>2.5)return 'לא שומע שיר בלשונית. נגן את השיר בלשונית שבחרת ובדוק שסימנת "שתף אודיו".';return on?'':'לחץ "התחל" למעלה כדי שהקו שלך יופיע לצד הזמר.'}
  if(!on)return 'לחץ "התחל" למעלה כדי שהמיקרופון יתחיל. הקו שלך יופיע כאן כשתשיר.';
- if(cur<0)return yt?'ביוטיוב אי אפשר להציג את הזמר, רק את הקול שלך. כדי לראות גם את הזמר, הוסף את השיר לנגן (למטה) ונגן אותו משם.':'כדי לראות את הזמר, הוסף שיר לנגן (למטה) ונגן אותו.';
+ if(cur<0)return yt?'בסרטון שמתנגן בתוך הדף אי אפשר להציג את הזמר. במחשב לחץ על "האזן לצליל מלשונית אחרת" בכרטיס היוטיוב. בטלפון הוסף את השיר לנגן (למטה) ונגן אותו משם.':'כדי לראות את הזמר, הוסף שיר לנגן (למטה) ונגן אותו.';
  if(!mel)return 'מנתח את המנגינה של הזמר...';
  if(A.paused)return yt?'כדי לראות את הזמר לחץ "נגן ושיר" בנגן למטה. סרטון יוטיוב לא מוצג בגרף.':'לחץ "נגן ושיר" בנגן למטה, והזמר יופיע בגרף.';
  if(!mel.m.some(v=>v>0))return 'לא זיהיתי מנגינה ברורה בשיר הזה, אז הזמר לא יוצג.';
