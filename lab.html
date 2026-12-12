@@ -61,6 +61,13 @@ button:focus-visible{outline:3px solid var(--root);outline-offset:2px}
 .dbox .dsub{color:var(--mute);margin-bottom:14px;direction:ltr;text-align:right}
 .dbox p{margin:0 0 12px}
 .dclose{min-height:44px;padding:0 20px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);font-weight:500;margin-top:4px}
+.inst{display:flex;gap:8px;margin-top:10px}
+.gt{direction:ltr;display:flex;justify-content:center;padding:6px 0}
+.gt svg{width:min(100%,300px);height:auto;overflow:visible}
+.gt .nm{font-size:12px;fill:var(--mute);text-anchor:middle}
+.gnote{text-align:center;font-size:14px;color:var(--mute);min-height:22px}
+details.gen{margin:0}details.gen summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.long p{margin:0 0 10px}
 .recipe{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
 .card{background:var(--card);border-radius:14px;padding:18px 20px}
 .steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;direction:ltr;justify-content:flex-end;margin:6px 0 12px}
@@ -96,7 +103,11 @@ button:focus-visible{outline:3px solid var(--root);outline-offset:2px}
   <p class="mute">בחר תו ושם אקורד. המקלדת תראה לך אילו קלידים ללחוץ, ולמה.</p>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="t-learn" aria-selected="true">גלה אקורדים</button>
-    <button class="tab" role="tab" id="t-quiz" aria-selected="false">תרגל</button>
+    <button class="tab" role="tab" id="t-quiz" aria-selected="false">תרגל (פסנתר)</button>
+  </div>
+  <div class="inst" id="inst" role="group" aria-label="כלי">
+    <button class="tab" id="i-piano" aria-selected="true">🎹 פסנתר</button>
+    <button class="tab" id="i-guitar" aria-selected="false">🎸 גיטרה</button>
   </div>
 </div></header>
 
@@ -112,7 +123,8 @@ button:focus-visible{outline:3px solid var(--root);outline-offset:2px}
 <section class="band kb-band"><div class="wrap">
   <div class="head" id="head"></div>
   <div class="kbw scroll" id="kbw"><div class="kb" id="kb"></div></div>
-  <div class="hint">אפשר ללחוץ על כל קליד כדי לשמוע אותו. הקליד הכחול הוא השורש.</div>
+  <div class="hint" id="kbhint">אפשר ללחוץ על כל קליד כדי לשמוע אותו. הקליד הכחול הוא השורש.</div>
+  <div id="gtw" hidden><div class="gt" id="gt"></div><div class="gnote" id="gnote"></div><div class="hint" style="text-align:center">המספרים בעיגולים הם האצבעות (1 אורון, 2 אמה, 3 קמיצה, 4 זרת). X = לא מנגנים את המיתר, O = מיתר פתוח. הנקודה הכחולה היא השורש.</div></div>
 </div></section>
 
 <section class="band" id="explain"><div class="wrap recipe">
@@ -121,6 +133,7 @@ button:focus-visible{outline:3px solid var(--root);outline-offset:2px}
     <p class="mute">סופרים חצאי טונים: כל קליד, לבן או שחור, הוא צעד אחד. לחץ על תו כדי לראות מה התפקיד שלו.</p>
     <div class="steps" id="steps"></div>
     <p id="why"></p>
+    <div class="long" id="long"></div>
   </div>
   <div class="card">
     <h2>הנוסחה</h2>
@@ -148,13 +161,9 @@ button:focus-visible{outline:3px solid var(--root);outline-offset:2px}
   <p class="score" id="score" style="margin-top:10px"></p>
 </div></section>
 
-<section class="band" id="refs"><div class="wrap">
-  <h2>כל סוגי האקורדים</h2>
-  <p class="mute">כל כרטיס מוצג על C. לחיצה פותחת הסבר מפורט על הסוג.</p>
-  <div class="ref" id="ref"></div>
-</div></section>
 
-<section class="band rules"><div class="wrap two">
+
+<section class="band rules"><div class="wrap"><details class="gen"><summary>כללים כלליים וטבלת מרחקים (לא חובה)</summary><div class="two" style="margin-top:12px">
   <div>
     <h2>שלושה חוקים שמספיקים כמעט לכל אקורד</h2>
     <p><b>1. מז'ור = 4 ואז 3.</b> מהשורש סופרים 4 חצאי טונים לשלישית, ועוד 3 לקווינטה. C → E → G.</p>
@@ -167,7 +176,7 @@ button:focus-visible{outline:3px solid var(--root);outline-offset:2px}
     <h2>טבלת מרחקים מהשורש</h2>
     <table class="stack"><thead><tr><th>דרגה</th><th>חצאי טונים</th><th>ב-C</th></tr></thead><tbody id="ivt"></tbody></table>
   </div>
-</div></section>
+</div></details></div></section>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="dbox">
   <h3 id="dt"></h3><div class="dsub" id="ds"></div><div id="db"></div>
@@ -250,7 +259,7 @@ const T=[
   'שתי שלישיות גדולות: 4 ואז 4. הקווינטה עולה בחצי טון (#5). נכתב גם aug.\nגם הוא סימטרי, כמו dim7: הוא מחלק את האוקטבה ל-3 חלקים שווים. לכן C+, ‏E+ ו-G#+ הם אותם קלידים.\nלעיתים קרובות משמש כמעבר: C → C+ → F. ה-G עולה ל-G#, ואז ל-A.']
 ];
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let S={r:3,t:2,inv:0,mode:'learn',lvl:2};
+let S={r:3,t:2,inv:0,mode:'learn',lvl:2,inst:'piano'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('chordlab')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('chordlab',JSON.stringify(S))}catch(e){}};
 
@@ -266,7 +275,18 @@ function buildKb(el){let w='',b='',wi=0;const isB=i=>BL.includes(i%12),wc=[...Ar
  for(let i=0;i<N;i++){if(isB(i))b+=`<button class="b k" data-i="${i}" style="left:${wi/wc*100}%;width:${62/wc}%" aria-label="key ${i}"><span class="tag"></span></button>`;else{w+=`<button class="w k" data-i="${i}" aria-label="key ${i}"><span class="tag"></span>${i%12===0?`<span class="c-lbl">C${3+i/12}</span>`:''}</button>`;wi++}}
  el.innerHTML=w+b}
 
-let ac;function tone(i,when=0,dur=1.4){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime+when,f=130.81*2**(i/12),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);g.connect(ac.destination);[['triangle',1,1],['sine',2,.3]].forEach(([ty,m,v])=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=ty;o.frequency.value=f*m;gg.gain.value=v;o.connect(gg).connect(g);o.start(t);o.stop(t+dur)})}catch(e){}}
+// sound. iPhone mutes Web Audio when the ring switch is off, so ask for the "playback" channel and also start a silent <audio>.
+let ac,master,silent;
+function audioOn(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(!silent){try{silent=document.createElement('audio');silent.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=';silent.play().catch(()=>{})}catch(e){}}
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=1;const cp=ac.createDynamicsCompressor();master.connect(cp);cp.connect(ac.destination)}
+ if(ac.state!=='running')ac.resume();return ac}
+function note(f,when,dur,vol,kind){const t=ac.currentTime+when,g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+ if(kind==='gtr'){const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(5000,f*9),t);lp.frequency.exponentialRampToValueAtTime(Math.max(300,f*2),t+dur);lp.connect(g);g.connect(master);
+  [['sawtooth',1,.5],['triangle',1,.5],['sine',2,.12]].forEach(([ty,m,v])=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=ty;o.frequency.value=f*m;gg.gain.value=v;o.connect(gg).connect(lp);o.start(t);o.stop(t+dur+.05)})}
+ else{g.connect(master);[['triangle',1,1],['sine',2,.3]].forEach(([ty,m,v])=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=ty;o.frequency.value=f*m;gg.gain.value=v;o.connect(gg).connect(g);o.start(t);o.stop(t+dur+.05)})}}
+function tone(i,when=0,dur=1.4){try{audioOn();note(130.81*2**(i/12),when,dur,.4,'pno')}catch(e){}}
+function gtone(m,when=0,dur=2.2){try{audioOn();note(440*2**((m-69)/12),when,dur,.3,'gtr')}catch(e){}}
 
 const kb=$('kb'),qkb=$('qkb');buildKb(kb);buildKb(qkb);
 
@@ -280,15 +300,17 @@ function render(){
  if(S.inv>=t[2].length)S.inv=0;
  chips($('invs'),t[2].map((_,i)=>invNames[i]),S.inv,'',v=>{S.inv=v;render();playChord()});
  const name=rootName(S.r)+t[1];
- $('head').innerHTML=`<div class="big">${esc(name)}</div><div class="mute">${esc(t[3])}</div><button class="info" id="hi" aria-label="למה מנגנים אותו ככה"></button><button class="play" id="pl">▶ נגן יחד</button><button class="play ghost" id="ar">נגן תו אחר תו</button>`;
- $('hi').onclick=()=>showType(S.t,S.r);$('pl').onclick=()=>playChord();$('ar').onclick=()=>voicing(S.r,S.t,S.inv).forEach((n,k)=>tone(n.i,k*.32,1.1));
+ $('head').innerHTML=`<div class="big">${esc(name)}</div><div class="mute">${esc(t[3])}</div><button class="info" id="hi" aria-label="למה מנגנים אותו ככה"></button><button class="play" id="pl">${S.inst==='guitar'?'▶ פריטה':'▶ נגן יחד'}</button><button class="play ghost" id="ar">${S.inst==='guitar'?'נגן מיתר אחר מיתר':'נגן תו אחר תו'}</button>`;
+ $('hi').onclick=()=>showType(S.t,S.r);$('pl').onclick=()=>playChord();$('ar').onclick=()=>arp();
  kb.querySelectorAll('.k').forEach(k=>{k.classList.remove('on','rt');k.querySelector('.tag').innerHTML=''});
  ns.forEach(n=>{const k=kb.querySelector(`[data-i="${n.i}"]`);if(!k)return;k.classList.add(n.dg==='1'?'rt':'on');k.querySelector('.tag').innerHTML=`${esc(pretty(n.nm))}<small>${esc(D[n.dg][0])}</small>`});
- const first=kb.querySelector(`[data-i="${ns[0].i}"]`);if(first){const w=$('kbw');w.scrollLeft=Math.max(0,first.offsetLeft-w.clientWidth/4)}
+ const first=S.inst==='guitar'?null:kb.querySelector(`[data-i="${ns[0].i}"]`);if(first){const w=$('kbw');w.scrollLeft=Math.max(0,first.offsetLeft-w.clientWidth/4)}
  // recipe from root, in root position
  const root=voicing(S.r,S.t,0);let st='';root.forEach((n,k)=>{if(k)st+=`<span class="arr">+${n.i-root[k-1].i} →</span>`;st+=`<button class="nt ${n.dg==='1'?'rt':''}" data-dg="${esc(n.dg)}" data-nm="${esc(n.nm)}">${esc(pretty(n.nm))}<sup>${esc(D[n.dg][0])}</sup></button>`});
  $('steps').innerHTML=st;
  $('why').textContent=t[4];
+ $('long').innerHTML=`<h2 style="font-size:19px;margin:14px 0 8px">למה ${esc(name)} בנוי ככה</h2>`+t[6].split('\n').map(x=>`<p>${esc(x)}</p>`).join('');
+ drawGuitar();
  $('formula').textContent=t[2].map(d=>D[d][0]).join('  ');
  $('fdesc').textContent='חצאי טונים מהשורש: '+t[2].map(d=>D[d][2]).join(', ');
  $('trick').textContent=S.inv?`בהיפוך מנגנים את אותם תווים, רק ש-${pretty(ns[0].nm)} נמצא הכי למטה. זה עוזר לעבור בין אקורדים בלי לקפוץ עם היד.`:'טיפ: ביד ימין אצבעות 1-3-5 לאקורד של שלושה תווים, 1-2-3-5 לאקורד של ארבעה.';
@@ -300,7 +322,7 @@ function openDlg(title,sub,paras,go){$('dt').textContent=title;$('ds').textConte
 function closeDlg(){dlg.classList.remove('open')}
 $('dc').onclick=closeDlg;dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
-$('dgo').onclick=()=>{if(goT!=null){S.t=goT;S.inv=0;mode('learn');render();playChord();closeDlg();$('head').scrollIntoView({block:'center'})}};
+$('dgo').onclick=closeDlg;
 function showType(ti,ri){const t=T[ti],nm=rootName(ri)+t[1];
  const notes=t[2].map(d=>pretty(spell(ri,d))).join(' ');
  const roles=t[2].map(d=>`${D[d][0]} (${pretty(spell(ri,d))}), ${D[d][2]} חצאי טונים מהשורש: ${ROLE[d]}`);
@@ -308,9 +330,52 @@ function showType(ti,ri){const t=T[ti],nm=rootName(ri)+t[1];
 $('why-i').onclick=()=>showType(S.t,S.r);
 $('steps').addEventListener('click',e=>{const b=e.target.closest('.nt');if(!b)return;const dg=b.dataset.dg;tone(voicing(S.r,S.t,0).find(n=>n.dg===dg).i,0,1);
  openDlg(`${pretty(b.dataset.nm)}: הדרגה ${D[dg][0]}`,`${D[dg][2]} חצאי טונים מ-${rootName(S.r)}`,[ROLE[dg]],null)});
-$('ref').innerHTML=T.map((t,i)=>`<button class="rc" data-t="${i}"><b>C${esc(t[1])}</b><span>${esc(t[3])}</span><div class="f">${t[2].map(d=>D[d][0]).join(' ')}</div><span>${esc(t[4])}</span><span class="more">למה ככה? ›</span></button>`).join('');
-$('ref').addEventListener('click',e=>{const c=e.target.closest('.rc');if(c){const ti=+c.dataset.t;showType(ti,S.mode==='learn'?S.r:0);goT=ti;$('dgo').style.display=''}});
-function playChord(){voicing(S.r,S.t,S.inv).forEach(n=>tone(n.i))}
+function playChord(){if(S.inst==='guitar'){strum();return}voicing(S.r,S.t,S.inv).forEach(n=>tone(n.i))}
+function arp(){if(S.inst==='guitar'){strum(true);return}voicing(S.r,S.t,S.inv).forEach((n,k)=>tone(n.i,k*.32,1.1))}
+
+// ---- guitar: find a playable shape for the chosen chord (no table: searched on the fly)
+const OPEN=[40,45,50,55,59,64],SN=['E','A','D','G','B','E'];
+function findShape(ri,ti,inv){const vo=voicing(ri,ti,inv),r=rootPc(ri),need=new Set(),opt=new Set();
+ T[ti][2].forEach(d=>{const pc=(r+D[d][2])%12;(d==='5'&&T[ti][2].length>=4?opt:need).add(pc)});
+ const bass=vo[0].i%12;let best=null;
+ const tryAll=(wantBass)=>{for(let p=1;p<=9;p++){const opts=[];for(let s=0;s<6;s++){const o=[-1];if(p<=4)o.push(0);for(let f=p;f<=p+3;f++)o.push(f);opts.push(o)}
+  const fr=new Array(6);
+  (function go(s){if(s===6){const pl=fr.map((f,i)=>f<0?-1:i).filter(i=>i>=0);if(pl.length<Math.min(3,need.size+opt.size))return;
+   const a=pl[0],z=pl[pl.length-1];for(let i=a;i<=z;i++)if(fr[i]<0)return;
+   const pcs=pl.map(i=>(OPEN[i]+fr[i])%12);if(![...need].every(n=>pcs.includes(n)))return;if(!pcs.every(n=>need.has(n)||opt.has(n)))return;
+   if(wantBass&&pcs[0]!==bass)return;
+   const fretted=pl.filter(i=>fr[i]>0);let mn=Math.min(...fretted.map(i=>fr[i]),99);const atMin=fretted.filter(i=>fr[i]===mn);
+   let barre=false;if(atMin.length>=2){const lo=atMin[0],hi=atMin[atMin.length-1];barre=true;for(let i=lo;i<=hi;i++)if(fr[i]<mn)barre=false}
+   const fingers=barre?1+fretted.length-atMin.length:fretted.length;if(fingers>4)return;
+   const muted=6-pl.length,hi=Math.max(...fretted.map(i=>fr[i]),0);
+   const cost=7*muted+3*fingers+(barre?4:0)+2*p+(mn<99&&hi-mn>=3?3:0)+(fretted.length?0:-5);
+   if(!best||cost<best.cost){const fin=new Array(6).fill(0);if(barre)atMin.forEach(i=>fin[i]=1);
+    const rest=fretted.filter(i=>!(barre&&fr[i]===mn)).sort((x,y)=>fr[x]-fr[y]||x-y);rest.forEach((i,k)=>fin[i]=(barre?2:1)+k);
+    best={cost,fr:fr.slice(),fin,p,barre,mn,wantBass}}return}
+   for(const f of opts[s]){fr[s]=f;go(s+1)}})(0)}};
+ tryAll(true);if(!best)tryAll(false);return best}
+let gShape=null;
+function drawGuitar(){const w=$('gtw');if(S.inst!=='guitar'){w.hidden=true;return}w.hidden=false;
+ const sh=gShape=findShape(S.r,S.t,S.inv);if(!sh){$('gt').innerHTML='';$('gnote').textContent='לא מצאתי אחיזה נוחה לאקורד הזה.';return}
+ const fretted=sh.fr.filter(f=>f>0),top=fretted.length&&Math.max(...fretted)>4?Math.min(...fretted):1,rows=5,X0=34,DX=30,Y0=40,DY=34,r0=rootPc(S.r);
+ let v=`<svg viewBox="0 0 ${X0*2+DX*5} ${Y0+DY*rows+34}" role="img" aria-label="אחיזה בגיטרה">`;
+ for(let i=0;i<6;i++)v+=`<line x1="${X0+i*DX}" y1="${Y0}" x2="${X0+i*DX}" y2="${Y0+DY*rows}" stroke="currentColor" stroke-opacity=".7" stroke-width="${2.2-i*.25}"/>`;
+ for(let j=0;j<=rows;j++)v+=`<line x1="${X0}" y1="${Y0+j*DY}" x2="${X0+DX*5}" y2="${Y0+j*DY}" stroke="currentColor" stroke-opacity="${j===0&&top===1?1:.5}" stroke-width="${j===0&&top===1?5:1.4}"/>`;
+ if(top>1)v+=`<text x="${X0+DX*5+8}" y="${Y0+DY/2+5}" class="nm" style="text-anchor:start;font-size:14px;font-weight:700;fill:currentColor">${top}</text>`;
+ if(sh.barre){const idx=sh.fr.map((f,i)=>f===sh.mn&&sh.fin[i]===1?i:-1).filter(i=>i>=0),y=Y0+(sh.mn-top+.5)*DY;v+=`<rect x="${X0+idx[0]*DX-9}" y="${y-9}" width="${(idx[idx.length-1]-idx[0])*DX+18}" height="18" rx="9" fill="#e2445e" opacity=".55"/>`}
+ sh.fr.forEach((f,i)=>{const x=X0+i*DX,pc=(OPEN[i]+f)%12,isR=f>=0&&pc===r0;
+  if(f<0)v+=`<text x="${x}" y="${Y0-12}" class="nm" style="font-size:16px;font-weight:700;fill:currentColor">×</text>`;
+  else if(f===0)v+=`<circle cx="${x}" cy="${Y0-14}" r="7" fill="none" stroke="${isR?'#4f7cf0':'currentColor'}" stroke-width="2.2"/>`;
+  else{const y=Y0+(f-top+.5)*DY;v+=`<circle cx="${x}" cy="${y}" r="12" fill="${isR?'#4f7cf0':'#e2445e'}"/><text x="${x}" y="${y+5}" class="nm" style="fill:#fff;font-weight:700;font-size:14px">${sh.fin[i]||''}</text>`}
+  v+=`<text x="${x}" y="${Y0+DY*rows+24}" class="nm">${f<0?'':esc(NM12[pc])}</text>`});
+ v+='</svg>';$('gt').innerHTML=v;
+ const played=sh.fr.map((f,i)=>f>=0?i:-1).filter(i=>i>=0);
+ $('gnote').textContent='מיתרים: '+played.map(i=>NM12[(OPEN[i]+sh.fr[i])%12]).join(' · ')+(sh.wantBass?'':'  (ההיפוך לא נוח בגיטרה, הבס כאן לא ההיפוך שבחרת)')}
+const NM12=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+function strum(arpeggio){drawGuitar();const sh=gShape;if(!sh)return;const ms=[];sh.fr.forEach((f,i)=>{if(f>=0)ms.push(OPEN[i]+f)});ms.forEach((m,k)=>gtone(m,k*(arpeggio?.38:.035),arpeggio?1.8:2.4))}
+function setInst(m){S.inst=m;save();const g=m==='guitar';$('i-piano').setAttribute('aria-selected',!g);$('i-guitar').setAttribute('aria-selected',g);
+ $('kbw').hidden=g;$('kbhint').hidden=g;$('ar').textContent=g?'נגן מיתר אחר מיתר':'נגן תו אחר תו';$('pl').textContent=g?'▶ פריטה':'▶ נגן יחד';drawGuitar()}
+$('i-piano').onclick=()=>{setInst('piano');if(S.mode==='quiz')mode('learn')};$('i-guitar').onclick=()=>{setInst('guitar');if(S.mode==='quiz')mode('learn');playChord()};
 kb.addEventListener('click',e=>{const k=e.target.closest('.k');if(k)tone(+k.dataset.i,0,1)});
 
 // intervals table
@@ -326,7 +391,7 @@ const want=()=>new Set(T[Q.t][2].map(d=>(rootPc(Q.r)+D[d][2])%12));
 $('qcheck').onclick=()=>{if(!sel.size){$('qmsg').textContent='בחר קודם קלידים.';return}const w=want(),m={};let ok=true;const got=new Set();sel.forEach(i=>{got.add(i%12);if(w.has(i%12))m[i]='good';else{m[i]='bad';ok=false}});w.forEach(p=>{if(!got.has(p))ok=false});sc.all++;if(ok)sc.ok++;drawQ(m);sel.forEach(i=>tone(i,0,1.2));
  $('qmsg').textContent=ok?'מעולה! זה בדיוק האקורד.':`עוד לא. התווים הם: ${T[Q.t][2].map(d=>pretty(spell(Q.r,d))).join(' ')}`;$('qmsg').style.color=ok?'var(--ok)':'var(--acc)';$('score').textContent=`צדקת ב-${sc.ok} מתוך ${sc.all}`};
 $('qclear').onclick=()=>{sel.clear();$('qmsg').textContent='';drawQ()};
-$('qnext').onclick=newQ;$('qwhy').onclick=()=>{showType(Q.t,Q.r);$('dgo').style.display='none'};
+$('qnext').onclick=newQ;$('qwhy').onclick=()=>{showType(Q.t,Q.r)};
 $('qshow').onclick=()=>{const ns=voicing(Q.r,Q.t,0),m={};ns.forEach(n=>m[n.i]=n.dg==='1'?'rt':'on');drawQ(m);ns.forEach(n=>{const k=qkb.querySelector(`[data-i="${n.i}"]`);if(k)k.querySelector('.tag').innerHTML=`${esc(pretty(n.nm))}<small>${esc(D[n.dg][0])}</small>`;tone(n.i)});$('qmsg').textContent='ככה זה נראה. נסה לנגן בעצמך באוקטבה אחרת.';$('qmsg').style.color=''};
 function lv(){chips($('lvls'),LV,S.lvl,'',v=>{S.lvl=v;save();lv();newQ()})}
 
@@ -334,7 +399,7 @@ function mode(m){S.mode=m;save();$('t-learn').setAttribute('aria-selected',m==='
  ['learn','explain'].forEach(id=>$(id).style.display=m==='learn'?'':'none');document.querySelector('.kb-band').style.display=m==='learn'?'':'none';$('quiz').style.display=m==='quiz'?'block':'none';if(m==='quiz'&&!Q)newQ()}
 $('t-learn').onclick=()=>mode('learn');$('t-quiz').onclick=()=>mode('quiz');
 if(S.t>=T.length)S.t=0;if(S.r>=ROOTS.length)S.r=3;
-render();lv();mode(S.mode);
+render();lv();mode(S.mode);setInst(S.inst||'piano');
 }
 </script>
 </body>
