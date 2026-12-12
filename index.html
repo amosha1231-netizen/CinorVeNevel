@@ -166,7 +166,7 @@ h2{font-size:17px;margin:0 0 8px}
     <h2>מיקסר</h2>
     <div><label for="vol">הקול שלך באוזניות <span id="vv">300%</span></label>
     <input type="range" id="vol" min="0" max="1500" value="300">
-    <label class="chk"><input type="checkbox" id="boost" checked> חיזוק אוטומטי של קול חלש (מגביר שקט ומרסן חזק)</label></div>
+    <label class="chk"><input type="checkbox" id="boost" checked> חיזוק אוטומטי של קול חלש (אם יש רעש רקע או נשימות, כבה)</label></div>
     <div style="margin-top:12px"><label for="voc">הקול של הזמר בשיר <span id="vocv">100%</span></label>
     <input type="range" id="voc" min="0" max="100" value="100">
     <p class="mute sm" style="margin:0">ב-0% נשארים בעיקר הכלים. עובד רק על שירים מהנגן בדף, לא על יוטיוב (ליוטיוב יש ווליום בתוך הסרטון).</p></div>
@@ -251,7 +251,7 @@ h2{font-size:17px;margin:0 0 8px}
 {
 const $=id=>document.getElementById(id);
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-let cmp,mk,ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=false,trackSrc,trackG,recDest,recG,mr,chunks=[],oct=4,recording=false;
+let hp,cmp,mk,ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=false,trackSrc,trackG,recDest,recG,mr,chunks=[],oct=4,recording=false;
 
 function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
   ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
@@ -260,7 +260,7 @@ function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSessi
   dry.connect(lim);conv.connect(wet).connect(lim);
   an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
   mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';
-  cmp=ctx.createDynamicsCompressor();cmp.attack.value=.005;cmp.release.value=.25;mk=ctx.createGain();mono.connect(cmp);cmp.connect(mk);mk.connect(dry);mk.connect(conv);mono.connect(an);
+  cmp=ctx.createDynamicsCompressor();cmp.attack.value=.005;cmp.release.value=.25;mk=ctx.createGain();hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;mono.connect(hp);hp.connect(cmp);cmp.connect(mk);mk.connect(dry);mk.connect(conv);mono.connect(an);
   trackG=ctx.createGain();trackG.connect(ctx.destination);
   recDest=null;recG=ctx.createGain();mono.connect(recG);
   ctx.onstatechange=()=>{if((on||trackSrc)&&ctx.state!=='running')ctx.resume()};
@@ -270,7 +270,7 @@ function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSessi
 function impulse(c,sec=1.6,decay=3){const n=c.sampleRate*sec,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
 
 function setBoost(){const b=$('boost').checked;try{localStorage.setItem('cinor-boost',b?'1':'0')}catch(e){}
- if(cmp){cmp.threshold.value=b?-50:0;cmp.knee.value=b?24:0;cmp.ratio.value=b?4:1;mk.gain.value=b?3:1}}
+ if(cmp){cmp.threshold.value=b?-38:0;cmp.knee.value=b?20:0;cmp.ratio.value=b?3:1;mk.gain.value=b?2:1}}
 function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').value/100;
  $('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';$('tvv').textContent=$('tv').value+'%';
  setBoost();if(dry){dry.gain.value=tOn?0:v;wet.gain.value=tOn?0:v*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
