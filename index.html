@@ -91,6 +91,23 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
 #tneedle{position:absolute;top:-4px;left:50%;width:10px;height:22px;margin-left:-5px;border-radius:5px;background:var(--mute);transition:left .1s,background .15s}
 .meter.tm::before{content:"";position:absolute;left:47%;width:6%;top:0;bottom:0;background:#1d5a3d;border-radius:3px}
 #chprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0 0}#chprogb{height:100%;width:0;background:var(--acc)}
+body{background:linear-gradient(#14151a,#181a22) fixed}
+main{padding-bottom:120px}
+h1{font-size:clamp(26px,6vw,34px)}
+.card{box-shadow:0 1px 0 #ffffff0a inset,0 6px 18px #0004;border:1px solid #ffffff0d}
+h2{font-size:17px;margin:0 0 8px}
+.warn summary{cursor:pointer;min-height:28px;list-style-position:inside}
+.warn[open] summary{margin-bottom:6px}
+.tab[hidden]{display:none}
+#nav{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(528px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;border-radius:26px;background:#1e2028ee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff14;box-shadow:0 10px 30px #000a}
+#nav button{border:0;background:none;border-radius:20px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute);font-weight:600}
+#nav button i{font-style:normal;font-size:22px;line-height:1}
+#nav button[aria-current=true]{background:#e8334e30;color:#ff8597}
+.chh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chh h2{margin:0}.chh .btn{min-height:36px;padding:0 14px;font-size:14px}
+#chcard.min>*:not(.chh){display:none}
+.yth button small{display:block;color:var(--mute);direction:ltr;text-align:left;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.yth button{height:auto;padding:8px 14px}
 </style>
 </head>
 <body>
@@ -98,16 +115,15 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
   <h1>שמע את עצמך שר</h1>
   <p class="mute">הקול שלך נכנס למיקרופון וחוזר ישר לאוזניות, כך שאתה שומע אותו כמו שאחרים שומעים.</p>
 
-  <p class="sm"><a href="#tuner">🎸 טיונר לגיטרה</a> · <a href="#lab">🎹 מעבדת אקורדים</a></p>
-
-  <div class="card warn">
-    <p><b>לפני שמתחילים:</b></p>
+  <section class="tab" id="tab-sing">
+  <details class="card warn" open>
+    <summary><b>לפני שמתחילים</b></summary>
     <ul>
       <li><b>חבר אוזניות לפני שלוחצים על התחל.</b> בלי אוזניות יהיה צפצוף חזק (פידבק).</li>
       <li><b>אוזניות עם חוט הן הכי טובות.</b> באוזניות בלוטות' יש עיכוב של בערך 150 עד 300 אלפיות השנייה, ואז זה כמו הד שמבלבל בשירה.</li>
       <li>הנמך את עוצמת האוזניות בהתחלה.</li>
     </ul>
-  </div>
+  </details>
 
   <button id="go">התחל</button>
   <div id="st" role="status"></div>
@@ -135,7 +151,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
   </div>
 
   <div class="card" id="chcard">
-    <h2>האקורד עכשיו</h2>
+    <div class="chh"><h2>האקורד עכשיו</h2><button class="btn" id="chhide">הסתר</button></div>
     <p class="mute sm" id="chmsg">בחר שיר בנגן למטה. הדף ינתח אותו פעם אחת ויראה את האקורדים תוך כדי נגינה. זה ניחוש של המחשב (רק מז'ור ומינור), לא תמיד מדויק, ועובד רק על שירים מהנגן בדף ולא על יוטיוב.</p>
     <p class="sm" id="chyt" hidden style="color:#ffb35c">אקורדים לא זמינים כשהשיר מתנגן מיוטיוב. הסרטון מתנגן אצל יוטיוב ולא עובר דרך הדף, ואין דרך חוקית להאזין לצליל שלו מכאן או להוריד אותו כדי לנתח אותו. כדי לראות אקורדים, הוסף את השיר כקובץ בנגן למטה.</p>
     <div id="chprog" hidden><div id="chprogb"></div></div>
@@ -149,7 +165,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
   <div class="card">
     <h2>מיקסר</h2>
     <div><label for="vol">הקול שלך באוזניות <span id="vv">300%</span></label>
-    <input type="range" id="vol" min="0" max="800" value="300"></div>
+    <input type="range" id="vol" min="0" max="1500" value="300">
+    <label class="chk"><input type="checkbox" id="boost" checked> חיזוק אוטומטי של קול חלש (מגביר שקט ומרסן חזק)</label></div>
     <div style="margin-top:12px"><label for="voc">הקול של הזמר בשיר <span id="vocv">100%</span></label>
     <input type="range" id="voc" min="0" max="100" value="100">
     <p class="mute sm" style="margin:0">ב-0% נשארים בעיקר הכלים. עובד רק על שירים מהנגן בדף, לא על יוטיוב (ליוטיוב יש ווליום בתוך הסרטון).</p></div>
@@ -172,6 +189,9 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
     <label class="chk"><input type="checkbox" id="autorec" checked> להקליט אוטומטית בזמן שהשיר מתנגן</label>
   </div>
 
+  </section>
+
+  <section class="tab" id="tab-rec" hidden>
   <div class="card">
     <h2>הקלט ושמע אחר כך</h2>
     <p class="mute sm">מקליט את הקול שלך ואת השיר מהנגן. סרטון יוטיוב לא נכנס להקלטה.</p>
@@ -187,6 +207,11 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
     <div class="row"><button class="btn" id="odn">אוקטבה למטה</button><button class="btn" id="oup">אוקטבה למעלה</button><span class="mute sm" id="octl" style="align-self:center;direction:ltr"></span></div>
   </div>
 
+  <button id="beep" class="btn" style="width:100%">בדיקת צליל באוזניות</button>
+  <p class="mute sm" id="lat" style="margin-top:10px"></p>
+  </section>
+
+  <section class="tab" id="tab-tuner" hidden>
   <div class="card" id="tuner">
     <h2>🎸 טיונר לגיטרה</h2>
     <p class="mute sm">כיוון רגיל: E A D G B E. לחץ "הפעל טיונר", קרב את הטלפון לגיטרה ופרוט מיתר אחד בכל פעם. הטיונר מזהה לבד איזה מיתר אתה מנגן. אפשר גם ללחוץ על מיתר כדי לנעול עליו ולשמוע איך הוא צריך להישמע. לא צריך אוזניות: בזמן הכיוון הקול לא חוזר לאוזניות.</p>
@@ -202,6 +227,9 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
     </div>
   </div>
 
+  </section>
+
+  <section class="tab" id="tab-lab" hidden>
   <div class="card" id="lab">
     <h2>🎹 מעבדת אקורדים לפסנתר</h2>
     <p class="mute sm">בוחרים תו ושם אקורד, והמקלדת מראה אילו קלידים ללחוץ ולמה. יש גם תרגול והסברים לכל סוג אקורד.</p>
@@ -209,15 +237,21 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
     <iframe id="labf" title="מעבדת אקורדים" allow="autoplay" hidden style="width:100%;height:min(86vh,820px);border:1.5px solid var(--line);border-radius:12px;margin-top:12px;background:var(--bg)"></iframe>
   </div>
 
-  <button id="beep" class="btn" style="width:100%">בדיקת צליל באוזניות</button>
-  <p class="mute sm" id="lat" style="margin-top:10px"></p>
+  </section>
+
+  <nav id="nav" aria-label="ניווט">
+    <button data-tab="sing" aria-current="true"><i>🎤</i>שירה</button>
+    <button data-tab="rec"><i>🔴</i>הקלטה</button>
+    <button data-tab="tuner"><i>🎸</i>טיונר</button>
+    <button data-tab="lab"><i>🎹</i>אקורדים</button>
+  </nav>
 </main>
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-let ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=false,trackSrc,trackG,recDest,recG,mr,chunks=[],oct=4,recording=false;
+let cmp,mk,ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=false,trackSrc,trackG,recDest,recG,mr,chunks=[],oct=4,recording=false;
 
 function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
   ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
@@ -226,7 +260,7 @@ function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSessi
   dry.connect(lim);conv.connect(wet).connect(lim);
   an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
   mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';
-  mono.connect(dry);mono.connect(conv);mono.connect(an);
+  cmp=ctx.createDynamicsCompressor();cmp.attack.value=.005;cmp.release.value=.25;mk=ctx.createGain();mono.connect(cmp);cmp.connect(mk);mk.connect(dry);mk.connect(conv);mono.connect(an);
   trackG=ctx.createGain();trackG.connect(ctx.destination);
   recDest=null;recG=ctx.createGain();mono.connect(recG);
   ctx.onstatechange=()=>{if((on||trackSrc)&&ctx.state!=='running')ctx.resume()};
@@ -235,12 +269,16 @@ function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSessi
 
 function impulse(c,sec=1.6,decay=3){const n=c.sampleRate*sec,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
 
+function setBoost(){const b=$('boost').checked;try{localStorage.setItem('cinor-boost',b?'1':'0')}catch(e){}
+ if(cmp){cmp.threshold.value=b?-50:0;cmp.knee.value=b?24:0;cmp.ratio.value=b?4:1;mk.gain.value=b?3:1}}
 function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').value/100;
  $('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';$('tvv').textContent=$('tv').value+'%';
- if(dry){dry.gain.value=tOn?0:v;wet.gain.value=tOn?0:v*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
+ setBoost();if(dry){dry.gain.value=tOn?0:v;wet.gain.value=tOn?0:v*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
 ['vol','rev','tv'].forEach(i=>$(i).oninput=setMix);
 document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{$('tv').value=b.dataset.tv;setMix()});
-$('mixreset').onclick=()=>{$('vol').value=300;$('voc').value=100;$('tv').value=100;$('rev').value=25;setMix();setVoc()};
+try{if(localStorage.getItem('cinor-boost')==='0')$('boost').checked=false}catch(e){}
+$('boost').onchange=setBoost;
+$('mixreset').onclick=()=>{$('boost').checked=true;$('vol').value=300;$('voc').value=100;$('tv').value=100;$('rev').value=25;setMix();setVoc()};
 
 function pitch(b,sr,gate=0.015,sub=false){
  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<gate)return -1;
@@ -291,19 +329,20 @@ function ytId(u){u=u.trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch
 // last 5 videos, kept in this browser
 const YK='cinor-yt';const ytH=()=>{try{return JSON.parse(localStorage.getItem(YK))||[]}catch(e){return[]}};
 function ytSave(h){try{localStorage.setItem(YK,JSON.stringify(h))}catch(e){}renderYt()}
-function renderYt(){const h=ytH(),box=$('ythist');box.textContent='';box.className=h.length?'yth':'';if(!h.length)return;
- const t=document.createElement('p');t.className='mute sm';t.textContent='סרטונים אחרונים:';box.appendChild(t);
- h.forEach(v=>{const b=document.createElement('button');b.textContent=v.title||v.id;b.onclick=()=>{$('yt').value='https://youtu.be/'+v.id;$('ytgo').click()};box.appendChild(b)})}
-function ytRemember(id){let h=ytH().filter(v=>v.id!==id);const old=ytH().find(v=>v.id===id);h.unshift({id,title:old&&old.title});ytSave(h.slice(0,5));
- if(!old||!old.title)fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.title)return;ytSave(ytH().map(v=>v.id===id?{id,title:j.title}:v))}).catch(()=>{})}
+function renderYt(){const h=ytH().map(v=>{const id=ytId(String(v.id||''))||ytId(String(v.url||''));return id?{id,title:v.title}:null}).filter(Boolean),box=$('ythist');box.textContent='';box.className=h.length?'yth':'';if(!h.length)return;
+ const t=document.createElement('p');t.className='mute sm';t.textContent='סרטונים אחרונים (לחיצה טוענת אותם):';box.appendChild(t);
+ h.forEach(v=>{const b=document.createElement('button');b.append(v.title||v.id);const l=document.createElement('small');l.textContent='youtu.be/'+v.id;b.appendChild(l);b.onclick=()=>{$('yt').value='https://youtu.be/'+v.id;loadYt(v.id)};box.appendChild(b)})}
+function ytRemember(id){let h=ytH().filter(v=>v.id!==id);const old=ytH().find(v=>v.id===id);h.unshift({id,title:old&&old.title,url:'https://youtu.be/'+id});ytSave(h.slice(0,8));
+ if(!old||!old.title)fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.title)return;ytSave(ytH().map(v=>v.id===id?{id,title:j.title,url:v.url}:v))}).catch(()=>{})}
 renderYt();
-$('ytgo').onclick=()=>{const id=ytId($('yt').value);const b=$('ytbox');
- if(!id){b.textContent='';$('ytmsg').textContent='לא זיהיתי קישור של יוטיוב. נסה להעתיק את הכתובת מחדש.';return}
+$('ytgo').onclick=()=>loadYt(ytId($('yt').value));
+function loadYt(id){const b=$('ytbox');
+ if(!id){b.textContent='';$('ytmsg').textContent='לא זיהיתי קישור של יוטיוב. הדבק את הקישור בתיבה ולחץ "טען סרטון".';return}
  ytRemember(id);
  $('ytctl').hidden=true;$('ytbar').hidden=false;$('chyt').hidden=false;
  const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='סרטון';
  b.textContent='';b.appendChild(f);ensureCtx();
- $('ytmsg').textContent=on?'לחץ נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.':'לחץ "התחל" למעלה ואז נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.'};
+ $('ytmsg').textContent=on?'לחץ נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.':'לחץ "התחל" למעלה ואז נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.'}
 const ytReset=()=>{$('ytbox').textContent='';$('yt').value='';$('ytctl').hidden=false;$('ytbar').hidden=true;$('chyt').hidden=true};
 $('ytx').onclick=ytReset;$('ytx2').onclick=ytReset;
 $('ytchg').onclick=()=>{$('ytctl').hidden=false;$('ytbar').hidden=true;$('yt').focus()};
@@ -476,6 +515,17 @@ function tTick(f){const S=$('tstr'),M=$('tmsg'),nd=$('tneedle');
   else{M.textContent=c<0?'נמוך ↑ מתח קצת את המיתר':'גבוה ↓ שחרר קצת את המיתר';M.className=c<0?'lo':'hi'}}
  $('thz').textContent=fm.toFixed(1)+' Hz  →  '+tf.toFixed(1)+' Hz   '+(c>=0?'+':'')+c.toFixed(0)+' cents'}
 $('labgo').onclick=()=>{const f=$('labf');if(f.hidden){if(!f.src)f.src='lab.html';f.hidden=false;$('labgo').textContent='סגור את המעבדה';f.scrollIntoView({block:'nearest'})}else{f.hidden=true;$('labgo').textContent='פתח את המעבדה'}};
+// hide / show the chords card, remembered
+function chHide(h){$('chcard').classList.toggle('min',h);$('chhide').textContent=h?'הצג':'הסתר';try{localStorage.setItem('cinor-chhide',h?'1':'0')}catch(e){}}
+$('chhide').onclick=()=>chHide(!$('chcard').classList.contains('min'));
+try{chHide(localStorage.getItem('cinor-chhide')==='1')}catch(e){}
+// bottom navigation
+const TABS=['sing','rec','tuner','lab'];
+function showTab(n){if(!TABS.includes(n))n='sing';if(n!=='tuner'&&tOn)tSet(false);
+ TABS.forEach(t=>{$('tab-'+t).hidden=t!==n});document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===n));
+ try{localStorage.setItem('cinor-tab',n)}catch(e){}window.scrollTo(0,0)}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab)};
+{let t='sing';try{t=localStorage.getItem('cinor-tab')||'sing'}catch(e){}if(location.hash.length>1)t=location.hash.slice(1).replace('lab','lab');showTab(t)}
 setMix();
 }
 </script>
