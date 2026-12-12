@@ -134,6 +134,15 @@ h2{font-size:17px;margin:0 0 8px}
     <div id="hz"></div>
     <div class="meter"><div id="needle"></div></div>
     <div class="scale"><span>נמוך</span><span>מדויק</span><span>גבוה</span></div>
+    <p class="mute sm" style="margin:8px 0 0">המחט בודקת כמה אתה קרוב לתו הקרוב אליך (חצי טון = 100 סנטים). היא לא משווה לגיטרה ולא לזמר. ההשוואה לזמר בגרף שמתחת.</p>
+  </div>
+
+  <div class="card" id="gcard">
+    <h2>הקול שלך מול הזמר</h2>
+    <canvas id="gcv" style="width:100%;height:200px;display:block;border-radius:12px;background:#15161c" aria-label="גרף גובה צליל"></canvas>
+    <div class="row" style="margin:8px 0 0;gap:14px;align-items:center"><span class="sm"><b style="color:#5aa9ff">━</b> הזמר בשיר</span><span class="sm"><b style="color:#2fbf7a">━</b> אתה, כשאתה קרוב אליו</span><span class="sm"><b style="color:#ff5d73">━</b> אתה, כשאתה רחוק</span></div>
+    <p id="gtxt" class="sm" style="margin:8px 0 0;min-height:22px"></p>
+    <p class="mute sm" id="gmsg" style="margin:4px 0 0">הגרף מראה את המנגינה של הזמר (גם כמה שניות קדימה) ואת הקול שלך, בהשוואה בלי קשר לאוקטבה. הוא עובד רק על שירים מהנגן, לא על יוטיוב. הוא מחושב מהקובץ, אז בשירים עמוסים הוא יכול לטעות. העיכוב של האוזניות מתחשב בו.</p>
   </div>
 
 
@@ -179,6 +188,7 @@ h2{font-size:17px;margin:0 0 8px}
     <div style="margin-top:12px"></div>
     <div><label for="rev">הד (ריוורב) <span id="rv">25%</span></label>
     <input type="range" id="rev" min="0" max="100" value="25"></div>
+    <p class="sm" id="mixyt" hidden style="margin-top:12px;color:#ffb35c">כרגע טעון סרטון יוטיוב. הוא מתנגן אצל יוטיוב, אז "הקול של הזמר" ו"וולים של השיר" לא משפיעים עליו (באייפון אפשר לשנות את עוצמת יוטיוב רק בכפתורי הטלפון). העוצמות האלה עובדות על שירים מהנגן בדף, ושם יש גם גרף של הזמר.</p>
     <button class="btn" id="mixreset" style="width:100%;margin-top:14px">אפס את כל העוצמות לברירת מחדל</button>
   </div>
 
@@ -317,7 +327,7 @@ function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0
  if(f>0){const m=69+12*Math.log2(f/440),r=Math.round(m),cents=(m-r)*100;N.textContent=NAMES[((r%12)+12)%12]+Math.floor(r/12-1);N.classList.add('hit');H.textContent=f.toFixed(1)+' Hz   '+(cents>=0?'+':'')+cents.toFixed(0)+' cents';
   nd.style.left=(50+cents)+'%';nd.style.background=Math.abs(cents)<15?'var(--ok)':'var(--acc)';sungPc=((r%12)+12)%12}
  else{N.classList.remove('hit');nd.style.background='var(--mute)';sungPc=-1}
- chFit();if(tOn)tTick(f);
+ chFit();if(tOn)tTick(f);gAdd(f);gDraw();
  raf=requestAnimationFrame(loop)}
 
 async function start(){
@@ -359,11 +369,11 @@ $('ytgo').onclick=()=>loadYt(ytId($('yt').value));
 function loadYt(id){const b=$('ytbox');
  if(!id){b.textContent='';$('ytmsg').textContent='לא זיהיתי קישור של יוטיוב. הדבק את הקישור בתיבה ולחץ "טען סרטון".';return}
  ytRemember(id);
- $('ytctl').hidden=true;$('ytbar').hidden=false;$('chyt').hidden=false;
+ $('ytctl').hidden=true;$('ytbar').hidden=false;$('chyt').hidden=false;$('mixyt').hidden=false;
  const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='סרטון';
  b.textContent='';b.appendChild(f);ensureCtx();
  $('ytmsg').textContent=on?'לחץ נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.':'לחץ "התחל" למעלה ואז נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.'}
-const ytReset=()=>{$('ytbox').textContent='';$('yt').value='';$('ytctl').hidden=false;$('ytbar').hidden=true;$('chyt').hidden=true};
+const ytReset=()=>{$('ytbox').textContent='';$('yt').value='';$('ytctl').hidden=false;$('ytbar').hidden=true;$('chyt').hidden=true;$('mixyt').hidden=true};
 $('ytx').onclick=ytReset;$('ytx2').onclick=ytReset;
 $('ytchg').onclick=()=>{$('ytctl').hidden=false;$('ytbar').hidden=true;$('yt').focus()};
 $('yt').onkeydown=e=>{if(e.key==='Enter')$('ytgo').click()};
@@ -378,10 +388,10 @@ function renderSongs(){const box=$('songs');box.textContent='';
   const x=document.createElement('button');x.className='del';x.textContent='✕';x.setAttribute('aria-label','מחק את '+s.name);x.onclick=()=>delSong(i);
   row.append(b,x);box.appendChild(row)});
  $('pp').disabled=!songs.length;$('pp').textContent=A.paused?'▶ נגן ושיר':'⏸ עצור את השיר'}
-function pick(i){if(i===cur)return;cur=i;if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(songs[i].blob);A.src=curUrl;A.hidden=false;renderSongs();chLoad(songs[i])}
+function pick(i){if(i===cur)return;cur=i;if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(songs[i].blob);A.src=curUrl;A.hidden=false;renderSongs();chLoad(songs[i]);melLoad(songs[i])}
 async function loadSongs(){try{songs=await tx('readonly',st=>st.getAll())||[]}catch(e){songs=[]}if(songs.length)pick(0);renderSongs()}
 async function delSong(i){const s=songs[i];try{await tx('readwrite',st=>st.delete(s.id))}catch(e){}try{localStorage.removeItem(chKey(s))}catch(e){}songs.splice(i,1);
- if(i===cur){A.pause();A.removeAttribute('src');A.hidden=true;cur=-1;chTok++;chData=null;chShow(-1);if(songs.length)pick(0)}else if(i<cur)cur--;renderSongs()}
+ if(i===cur){A.pause();A.removeAttribute('src');A.hidden=true;cur=-1;chTok++;chData=null;mel=null;melTok++;try{localStorage.removeItem(melKey(s))}catch(e){}chShow(-1);if(songs.length)pick(0)}else if(i<cur)cur--;renderSongs()}
 $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;ensureCtx();hookTrack();
  for(const f of fs){const s={name:f.name.replace(/\.[^.]+$/,''),blob:f};try{s.id=await tx('readwrite',st=>st.add({name:s.name,blob:f}))}catch(err){$('st').textContent='השיר נוסף, אבל לא הצלחתי לשמור אותו לפעם הבאה.'}songs.push(s)}
  pick(songs.length-fs.length)};
@@ -439,6 +449,73 @@ $('odn').onclick=()=>{oct=Math.max(2,oct-1);lbl()};$('oup').onclick=()=>{oct=Mat
 
 $('beep').onclick=()=>{try{ensureCtx();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=440;g.gain.value=.15;o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.6);$('st').textContent='אם שמעת צפצוף, הפלט עובד. אם לא, בדוק שהאוזניות מחוברות ושהעוצמה לא על אפס.'}catch(e){$('st').textContent='לא הצלחתי לנגן צליל.'}};
 
+// ---- singer melody (MEL-START)
+const MELV=1;
+async function melAnalyse(x,sr,tok,prog){
+ const f=Math.max(1,Math.round(sr/11025)),n2=Math.floor(x.length/f),sr2=sr/f,y=new Float32Array(n2);
+ for(let i=0;i<n2;i++){let q=0;for(let k=0;k<f;k++)q+=x[i*f+k];y[i]=q/f}
+ // band-pass about 100-1000 Hz (two 1-pole high-passes, two 1-pole low-passes) to favour the voice
+ const ah=Math.exp(-2*Math.PI*100/sr2),al=1-Math.exp(-2*Math.PI*1000/sr2);
+ for(let r=0;r<2;r++){let px=0,py=0;for(let i=0;i<n2;i++){const v=y[i];py=ah*(py+v-px);px=v;y[i]=py}
+  let l=0;for(let i=0;i<n2;i++){l+=al*(y[i]-l);y[i]=l}}
+ const sq=new Float64Array(n2+1);for(let i=0;i<n2;i++)sq[i+1]=sq[i]+y[i]*y[i];
+ const W=Math.round(sr2*.093),hop=Math.round(sr2*.04),min=Math.max(2,Math.floor(sr2/800)),max=Math.ceil(sr2/80),nf=Math.max(0,Math.floor((n2-W-max)/hop)+1);
+ const m=new Float32Array(nf),rms=new Float32Array(nf),c=new Float32Array(max+2);
+ for(let fr=0;fr<nf;fr++){
+  if(fr%150===0){await new Promise(r=>setTimeout(r));if(tok!==undefined&&melTok!==tok)return null;prog&&prog(fr/nf)}
+  const o=fr*hop,e0=sq[o+W]-sq[o];rms[fr]=Math.sqrt(e0/W);if(e0<1e-9)continue;
+  for(let l=min;l<=max;l++){let d=0;for(let i=0;i<W;i++)d+=y[o+i]*y[o+i+l];const e1=sq[o+l+W]-sq[o+l];c[l]=2*d/(e0+e1+1e-12)}
+  let best=0;const pk=[];
+  for(let l=min+1;l<max;l++){if(c[l]>0&&c[l]>c[l-1]&&c[l]>=c[l+1]){pk.push(l);if(c[l]>best)best=c[l]}}
+  if(best<.6)continue;
+  const L=pk.find(k=>c[k]>=.6*best),a=c[L-1],b=c[L],g=c[L+1],dd=a-2*b+g,sh=dd?.5*(a-g)/dd:0;
+  m[fr]=69+12*Math.log2(sr2/(L+sh)/440)}
+ // keep only frames that are loud enough relative to the song, smooth, drop tiny islands
+ const sorted=[...rms].sort((a,b)=>a-b),loud=sorted[Math.floor(nf*.9)]||0;
+ for(let i=0;i<nf;i++)if(rms[i]<.12*loud)m[i]=0;
+ const sm=new Float32Array(nf);for(let i=0;i<nf;i++){if(!m[i])continue;const w=[];for(let j=Math.max(0,i-2);j<=Math.min(nf-1,i+2);j++)if(m[j])w.push(m[j]);w.sort((a,b)=>a-b);sm[i]=w[w.length>>1]}
+ for(let i=0;i<nf;){if(!sm[i]){i++;continue}let j=i;while(j<nf&&sm[j])j++;if(j-i<3)for(let k=i;k<j;k++)sm[k]=0;i=j}
+ return{v:MELV,hop:hop/sr2,t0:W/2/sr2,m:Array.from(sm,v=>Math.round(v*10))}}
+// (MEL-END)
+let mel=null,melTok=0;const melKey=s=>'cinor-mel-'+s.id;
+async function melLoad(s){const tok=++melTok;mel=null;gUser=[];
+ if(s.id!=null){try{const d=JSON.parse(localStorage.getItem(melKey(s)));if(d&&d.v===MELV){mel=d;$('gmsg').dataset.s='';return}}catch(e){}}
+ $('gtxt').textContent='מנתח את המנגינה של הזמר...';
+ try{const ab=await s.blob.arrayBuffer();const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(1,1,22050);
+  const au=await new Promise((ok,no)=>{const p=oc.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)});if(tok!==melTok)return;
+  let x=au.getChannelData(0);if(au.numberOfChannels>1){const y=au.getChannelData(1),mm=new Float32Array(x.length);for(let i=0;i<x.length;i++)mm[i]=(x[i]+y[i])/2;x=mm}
+  const d=await melAnalyse(x,au.sampleRate,tok,f=>{$('gtxt').textContent='מנתח את המנגינה של הזמר... '+Math.round(f*100)+'%'});if(!d||tok!==melTok)return;
+  mel=d;$('gtxt').textContent='';if(s.id!=null)try{localStorage.setItem(melKey(s),JSON.stringify(d))}catch(e){}}
+ catch(e){if(tok===melTok)$('gtxt').textContent='לא הצלחתי לנתח את המנגינה של השיר הזה.'}}
+const melAt=t=>{if(!mel)return 0;const i=Math.round((t-mel.t0)/mel.hop);return i>=0&&i<mel.m.length?mel.m[i]/10:0};
+// live graph: singer (from the file) and you (from the mic), both placed on the time the song is heard at
+let gUser=[],gK=0,gC=60,gS=18,gFrame=0,gBase='';
+const gLat=()=>ctx?((ctx.baseLatency||0)+(ctx.outputLatency||0)):0;
+const GN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+function gAdd(f){if(!(f>0))return;const singer=mel&&A&&!A.paused,base=singer?'s':'c',t=singer?A.currentTime-gLat():performance.now()/1000;
+ if(base!==gBase){gUser=[];gBase=base;gK=0}
+ let m=69+12*Math.log2(f/440);if(singer){const sg=melAt(t);if(sg)gK=12*Math.round((sg-m)/12)}else gK=0;
+ gUser.push({t,m:m+gK});if(gUser.length>400)gUser.splice(0,gUser.length-300)}
+function gDraw(){const cv=$('gcv');if(!cv||!cv.offsetParent)return;const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+ const singer=mel&&A&&!A.paused,now=singer?A.currentTime-gLat():performance.now()/1000,past=6,fut=singer?3:0,tot=past+fut,X=t=>(t-(now-past))/tot*w,nowX=X(now);
+ // vertical range: around what the singer and you are doing
+ let lo=1e9,hi=-1e9;const take=v=>{if(v>0){lo=Math.min(lo,v);hi=Math.max(hi,v)}};
+ if(singer)for(let t=now-past;t<=now+fut;t+=.2)take(melAt(t));
+ gUser.forEach(p=>{if(p.t>now-past)take(p.m)});
+ if(hi>lo-1e8&&hi>=lo){const tc=(lo+hi)/2,ts=Math.max(16,hi-lo+8);gC+=(tc-gC)*.06;gS+=(ts-gS)*.06}
+ const Y=m=>h/2-(m-gC)/gS*h;
+ g.font='11px system-ui';g.textAlign='left';
+ for(let m=Math.ceil(gC-gS/2);m<=gC+gS/2;m++){const pc=((m%12)+12)%12;if([1,3,6,8,10].includes(pc))continue;g.strokeStyle=pc===0?'#ffffff22':'#ffffff0f';g.lineWidth=1;g.beginPath();g.moveTo(0,Y(m));g.lineTo(w,Y(m));g.stroke();g.fillStyle='#8a90a0';g.fillText(GN[pc]+(pc===0?Math.floor(m/12)-1:''),4,Y(m)-2)}
+ g.strokeStyle='#ffffff55';g.lineWidth=1;g.beginPath();g.moveTo(nowX,0);g.lineTo(nowX,h);g.stroke();
+ if(singer){g.strokeStyle='#5aa9ff';g.lineWidth=5;g.lineCap='round';g.beginPath();let pen=false;const step=mel.hop;
+  for(let t=now-past;t<=now+fut;t+=step){const v=melAt(t);if(v){const x=X(t),y=Y(v);if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true}}else pen=false}g.stroke()}
+ g.lineWidth=4;g.lineCap='round';
+ for(let i=1;i<gUser.length;i++){const a=gUser[i-1],b=gUser[i];if(b.t<now-past||b.t-a.t>.2)continue;const sg=singer?melAt(b.t):0;g.strokeStyle=!sg||Math.abs(b.m-sg)>.8?'#ff5d73':'#2fbf7a';g.beginPath();g.moveTo(X(a.t),Y(a.m));g.lineTo(X(b.t),Y(b.m));g.stroke()}
+ if(++gFrame%10===0&&(singer||gUser.length)){let sum=0,n=0;if(singer)for(let i=gUser.length-1;i>=0&&gUser[i].t>now-.8;i--){const sg=melAt(gUser[i].t);if(sg){sum+=gUser[i].m-sg;n++}}
+  const T=$('gtxt');if(singer&&n>3){const d=sum/n;T.style.color=Math.abs(d)<.6?'var(--ok)':'#ffb35c';T.textContent=Math.abs(d)<.6?'בדיוק על הזמר ✓':(d<0?'אתה נמוך מהזמר ב-':'אתה גבוה מהזמר ב-')+Math.abs(d).toFixed(1)+' חצאי טונים'}
+  else if(singer){T.style.color='';T.textContent=''}}}
 // live chords: the song file is analysed once (chroma + Viterbi smoothing), then the chord at the playhead is shown
 const CHV=1,CHN=[...NAMES.map(n=>n),...NAMES.map(n=>n+'m')]; // 0-11 major, 12-23 minor, 24 = no chord
 const chTones=c=>c>=24?[]:[c%12,(c%12+(c<12?4:3))%12,(c%12+7)%12];
