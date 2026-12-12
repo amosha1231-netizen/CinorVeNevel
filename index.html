@@ -139,8 +139,8 @@ h2{font-size:17px;margin:0 0 8px}
 
   <div class="card" id="gcard">
     <h2>הקול שלך מול הזמר</h2>
-    <canvas id="gcv" style="width:100%;height:200px;display:block;border-radius:12px;background:#15161c" aria-label="גרף גובה צליל"></canvas>
-    <div class="row" style="margin:8px 0 0;gap:14px;align-items:center"><span class="sm"><b style="color:#5aa9ff">━</b> הזמר בשיר</span><span class="sm"><b style="color:#2fbf7a">━</b> אתה, כשאתה קרוב אליו</span><span class="sm"><b style="color:#ff5d73">━</b> אתה, כשאתה רחוק</span></div>
+    <div style="position:relative"><canvas id="gcv" style="width:100%;height:200px;display:block;border-radius:12px;background:#15161c" aria-label="גרף גובה צליל"></canvas><div id="gstate" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:16px;font-weight:600;line-height:1.4;pointer-events:none;border-radius:12px;background:#15161ccc"></div></div>
+    <div class="row" style="margin:8px 0 0;gap:14px;align-items:center"><span class="sm"><b style="color:#5aa9ff;font-size:18px">━━</b> הזמר</span><span class="sm"><b style="color:#2fbf7a;font-size:18px">━━</b> אתה, קרוב לזמר</span><span class="sm"><b style="color:#ff5d73;font-size:18px">━━</b> אתה, רחוק מהזמר</span></div>
     <p id="gtxt" class="sm" style="margin:8px 0 0;min-height:22px"></p>
     <p class="mute sm" id="gmsg" style="margin:4px 0 0">הגרף מראה את המנגינה של הזמר (גם כמה שניות קדימה) ואת הקול שלך, בהשוואה בלי קשר לאוקטבה. הוא עובד רק על שירים מהנגן, לא על יוטיוב. הוא מחושב מהקובץ, אז בשירים עמוסים הוא יכול לטעות. העיכוב של האוזניות מתחשב בו.</p>
   </div>
@@ -521,11 +521,22 @@ function gDraw(){const cv=$('gcv');if(!cv||!cv.offsetParent)return;const dpr=win
  g.strokeStyle='#ffffff55';g.lineWidth=1;g.beginPath();g.moveTo(nowX,0);g.lineTo(nowX,h);g.stroke();
  if(singer){g.strokeStyle='#5aa9ff';g.lineWidth=5;g.lineCap='round';g.beginPath();let pen=false;const step=mel.hop;
   for(let t=now-past;t<=now+fut;t+=step){const v=melAt(t);if(v){const x=X(t),y=Y(v);if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true}}else pen=false}g.stroke()}
+ if(singer){const sv=melAt(now);if(sv){g.fillStyle='#5aa9ff';g.font='bold 14px system-ui';g.textAlign='left';g.fillText('הזמר',Math.min(nowX+8,w-44),Math.max(16,Y(sv)-10))}}
  g.lineWidth=4;g.lineCap='round';
  for(let i=1;i<gUser.length;i++){const a=gUser[i-1],b=gUser[i];if(b.t<now-past||b.t-a.t>.2||Math.abs(b.m-a.m)>4)continue;const sg=singer?melAt(b.t):0;g.strokeStyle=!sg||Math.abs(b.m-sg)>.8?'#ff5d73':'#2fbf7a';g.beginPath();g.moveTo(X(a.t),Y(a.m));g.lineTo(X(b.t),Y(b.m));g.stroke()}
+ {const lp=gUser[gUser.length-1];if(lp&&lp.t>now-.5){g.fillStyle='#ffffff';g.font='bold 14px system-ui';g.textAlign='left';g.fillText('אתה',Math.min(X(lp.t)+8,w-40),Math.min(h-6,Math.max(16,Y(lp.m)+18)))}}
  if(++gFrame%10===0&&(singer||gUser.length)){let sum=0,n=0;if(singer)for(let i=gUser.length-1;i>=0&&gUser[i].t>now-.8;i--){const sg=melAt(gUser[i].t);if(sg){sum+=gUser[i].m-sg;n++}}
   const T=$('gtxt');if(singer&&n>3){const d=sum/n;T.style.color=Math.abs(d)<.6?'var(--ok)':'#ffb35c';T.textContent=Math.abs(d)<.6?'בדיוק על הזמר ✓':(d<0?'אתה נמוך מהזמר ב-':'אתה גבוה מהזמר ב-')+Math.abs(d).toFixed(1)+' חצאי טונים'}
   else if(singer){T.style.color='';T.textContent=''}}}
+// what the graph is waiting for, shown over the graph so it is never just an empty box
+function gStateText(){const yt=!$('ytbar').hidden;
+ if(!on)return 'לחץ "התחל" למעלה כדי שהמיקרופון יתחיל. הקו שלך יופיע כאן כשתשיר.';
+ if(cur<0)return yt?'ביוטיוב אי אפשר להציג את הזמר, רק את הקול שלך. כדי לראות גם את הזמר, הוסף את השיר לנגן (למטה) ונגן אותו משם.':'כדי לראות את הזמר, הוסף שיר לנגן (למטה) ונגן אותו.';
+ if(!mel)return 'מנתח את המנגינה של הזמר...';
+ if(A.paused)return yt?'כדי לראות את הזמר לחץ "נגן ושיר" בנגן למטה. סרטון יוטיוב לא מוצג בגרף.':'לחץ "נגן ושיר" בנגן למטה, והזמר יופיע בגרף.';
+ if(!mel.m.some(v=>v>0))return 'לא זיהיתי מנגינה ברורה בשיר הזה, אז הזמר לא יוצג.';
+ return ''}
+setInterval(()=>{const t=gStateText(),e=$('gstate');if(e.textContent!==t){e.textContent=t}e.style.display=t?'flex':'none'},400);
 // live chords: the song file is analysed once (chroma + Viterbi smoothing), then the chord at the playhead is shown
 const CHV=1,CHN=[...NAMES.map(n=>n),...NAMES.map(n=>n+'m')]; // 0-11 major, 12-23 minor, 24 = no chord
 const chTones=c=>c>=24?[]:[c%12,(c%12+(c<12?4:3))%12,(c%12+7)%12];
