@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדת אקורדים לפסנתר</title>
+<style>
+/* Piano chord lab. Shown inside index.html (iframe) and also works on its own.
+   VOICE: a patient piano teacher. IDEA: the keyboard is the textbook; a chord name is a recipe of steps on the keys. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14151a);--ink:light-dark(#17181c,#eceef2);--mute:light-dark(#5d6170,#a3a8b6);--line:light-dark(#e3e4ea,#2d3039);--card:light-dark(#f5f6f9,#1e2028);--acc:#c8102e;--root:#4f7cf0;--ok:#2fbf7a}
+:root[data-theme=light]{color-scheme:light;--root:#1d4ed8;--ok:#1f7a4a}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(14px,3vw,36px) max(4vw,14px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(24px,5vw,38px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px}
+p{margin:0 0 10px}.mute{color:var(--mute)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--root);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{padding-bottom:8px}
+.tabs{display:flex;gap:8px;margin-top:14px}
+.tab{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);background:none;font-weight:500}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pick{padding-top:10px;padding-bottom:10px}
+.lab{font-size:14px;color:var(--mute);margin:10px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:500;direction:ltr}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.r[aria-pressed=true]{background:var(--root);border-color:var(--root)}
+.kb-band{padding-top:6px;padding-bottom:6px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:12px}
+.big{font-size:clamp(40px,8vw,52px);font-weight:700;line-height:1;direction:ltr}
+.play{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);font-weight:500}
+.play.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.kbw{direction:ltr;padding-bottom:6px}
+.kb{position:relative;height:190px;min-width:620px;display:flex;user-select:none;-webkit-user-select:none}
+.w{flex:1;border:1px solid #9a9ca5;border-radius:0 0 7px 7px;background:#fff;margin-inline-end:-1px;position:relative;box-shadow:inset 0 -6px 0 #e9eaee}
+.b{position:absolute;top:0;height:62%;width:calc(100%/21*.62);transform:translateX(-50%);background:linear-gradient(#2a2b30,#0c0c0e);border-radius:0 0 5px 5px;z-index:2;box-shadow:0 3px 4px rgba(0,0,0,.35)}
+.k{cursor:pointer;border:0}
+.w.on{background:#ffe3e7;box-shadow:inset 0 -6px 0 var(--acc)}
+.b.on{background:linear-gradient(#e2445e,var(--acc))}
+.w.rt{background:#dfe8ff;box-shadow:inset 0 -6px 0 #1d4ed8}
+.b.rt{background:linear-gradient(#4f7cf0,#1d4ed8)}
+.k.sel{background:#fff3c4}.b.k.sel{background:linear-gradient(#e0b400,#a37f00)}
+.k.good{background:#d4f2e1}.b.k.good{background:linear-gradient(#3bb377,#1f7a4a)}
+.k.bad{background:#ffd5d5}.b.k.bad{background:linear-gradient(#ff7b7b,#b31313)}
+.tag{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:13px;line-height:1.15;font-weight:700;color:#17181c;pointer-events:none}
+.b .tag{color:#fff;bottom:7px;font-size:12px}
+.tag small{display:block;font-weight:500;font-size:13px;opacity:.75}
+.c-lbl{position:absolute;bottom:-2px;left:0;right:0;text-align:center;font-size:13px;color:#9a9ca5;pointer-events:none}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.info{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;vertical-align:middle}
+.info::before{content:"i";display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1d4ed8;color:#fff;font:700 15px/1 Georgia,serif;font-style:italic}
+.dlg{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,18,.55)}
+.dlg.open{display:flex}
+.dbox{background:var(--bg);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dbox h3{font-size:24px;line-height:1.15;margin:0 0 4px}
+.dbox .dsub{color:var(--mute);margin-bottom:14px;direction:ltr;text-align:right}
+.dbox p{margin:0 0 12px}
+.dclose{min-height:44px;padding:0 20px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);font-weight:500;margin-top:4px}
+.recipe{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+.card{background:var(--card);border-radius:14px;padding:18px 20px}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;direction:ltr;justify-content:flex-end;margin:6px 0 12px}
+.nt{min-height:40px;padding:6px 12px;border-radius:8px;border:0;background:var(--acc);color:#fff;font-weight:700;white-space:nowrap}
+.nt sup{font-size:11px;opacity:.8;margin-inline-start:3px}
+.nt.rt{background:#1d4ed8}
+.arr{font-size:14px;color:var(--mute);white-space:nowrap}
+.formula{direction:ltr;text-align:right;font-weight:700;font-size:20px;letter-spacing:.04em}
+@media(max-width:760px){.recipe{grid-template-columns:minmax(0,1fr)}}
+.quiz{display:none}
+.qname{font-size:clamp(44px,9vw,60px);font-weight:700;direction:ltr;line-height:1;margin:6px 0 10px}
+.qbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.msg{min-height:28px;font-weight:500}
+.score{font-size:14px;color:var(--mute)}
+.ref{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;background:var(--card);border:1.5px solid transparent;border-radius:12px;padding:12px 14px;min-height:44px}
+.rc:hover{border-color:var(--line)}
+.rc b{font-size:20px;direction:ltr}
+.rc .f{direction:ltr;font-size:14px;color:var(--acc);font-weight:700}
+.rc span{font-size:14px;color:var(--mute)}
+.rc .more{color:var(--root);font-weight:500;margin-top:4px}
+.rules table{width:100%;border-collapse:collapse;font-size:15px}
+.rules th,.rules td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:start}
+.rules td.n{direction:ltr;text-align:end;white-space:nowrap;font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+  <h1>מעבדת אקורדים: כל אקורד הוא מתכון של צעדים על הקלידים</h1>
+  <p class="mute">בחר תו ושם אקורד. המקלדת תראה לך אילו קלידים ללחוץ, ולמה.</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-learn" aria-selected="true">גלה אקורדים</button>
+    <button class="tab" role="tab" id="t-quiz" aria-selected="false">תרגל</button>
+  </div>
+</div></header>
+
+<section class="band pick" id="learn"><div class="wrap">
+  <div class="lab">תו בסיס (השורש)</div>
+  <div class="chips" id="roots"></div>
+  <div class="lab">סוג האקורד</div>
+  <div class="chips" id="types"></div>
+  <div class="lab">היפוך (איזה תו יהיה הכי נמוך)</div>
+  <div class="chips" id="invs"></div>
+</div></section>
+
+<section class="band kb-band"><div class="wrap">
+  <div class="head" id="head"></div>
+  <div class="kbw scroll" id="kbw"><div class="kb" id="kb"></div></div>
+  <div class="hint">אפשר ללחוץ על כל קליד כדי לשמוע אותו. הקליד הכחול הוא השורש.</div>
+</div></section>
+
+<section class="band" id="explain"><div class="wrap recipe">
+  <div class="card">
+    <h2>איך בונים אותו <button class="info" id="why-i" aria-label="הסבר מפורט"></button></h2>
+    <p class="mute">סופרים חצאי טונים: כל קליד, לבן או שחור, הוא צעד אחד. לחץ על תו כדי לראות מה התפקיד שלו.</p>
+    <div class="steps" id="steps"></div>
+    <p id="why"></p>
+  </div>
+  <div class="card">
+    <h2>הנוסחה</h2>
+    <div class="formula" id="formula"></div>
+    <p class="mute" id="fdesc" style="margin-top:8px"></p>
+    <p id="trick"></p>
+  </div>
+</div></section>
+
+<section class="band quiz" id="quiz"><div class="wrap">
+  <h2>נגן את האקורד</h2>
+  <p class="mute">לחץ על הקלידים של האקורד (באיזו אוקטבה שתרצה), ואז "בדוק".</p>
+  <div class="qname" id="qname"></div>
+  <div class="kbw scroll"><div class="kb" id="qkb"></div></div>
+  <div class="qbar">
+    <button class="play" id="qcheck">בדוק</button>
+    <button class="play ghost" id="qclear">נקה</button>
+    <button class="play ghost" id="qshow">תראה לי</button>
+    <button class="play ghost" id="qnext">אקורד הבא</button>
+    <button class="play ghost" id="qwhy">ⓘ למה ככה?</button>
+  </div>
+  <div class="msg" id="qmsg"></div>
+  <div class="lab">רמת קושי</div>
+  <div class="chips" id="lvls"></div>
+  <p class="score" id="score" style="margin-top:10px"></p>
+</div></section>
+
+<section class="band" id="refs"><div class="wrap">
+  <h2>כל סוגי האקורדים</h2>
+  <p class="mute">כל כרטיס מוצג על C. לחיצה פותחת הסבר מפורט על הסוג.</p>
+  <div class="ref" id="ref"></div>
+</div></section>
+
+<section class="band rules"><div class="wrap two">
+  <div>
+    <h2>שלושה חוקים שמספיקים כמעט לכל אקורד</h2>
+    <p><b>1. מז'ור = 4 ואז 3.</b> מהשורש סופרים 4 חצאי טונים לשלישית, ועוד 3 לקווינטה. C → E → G.</p>
+    <p><b>2. מינור = 3 ואז 4.</b> רק השלישית יורדת קליד אחד. זה כל ההבדל בין שמח לעצוב.</p>
+    <p><b>3. "7" לבד = 10 חצאי טונים מהשורש.</b> הכי קל לחשוב: 2 קלידים מתחת לשורש הבא. maj7 זה רק קליד אחד מתחת לשורש הבא.</p>
+    <p class="mute">כל השאר הם שינויים קטנים: sus מחליף את השלישית, add מוסיף תו, dim מוריד את הקווינטה, + מעלה אותה, ו-9, 11, 13 הם 2, 4, 6 באוקטבה למעלה.</p>
+    <p><b>ומה זה D/F#?</b> אקורד עם לוכסן: משמאל ללוכסן זה האקורד (D), ומימין זה התו שמנגנים בבס ביד שמאל (F#). יד ימין מנגנת D רגיל, ויד שמאל מנגנת F# נמוך. זה בעצם היפוך שכתוב בצורה מפורשת.</p>
+  </div>
+  <div>
+    <h2>טבלת מרחקים מהשורש</h2>
+    <table class="stack"><thead><tr><th>דרגה</th><th>חצאי טונים</th><th>ב-C</th></tr></thead><tbody id="ivt"></tbody></table>
+  </div>
+</div></section>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="dbox">
+  <h3 id="dt"></h3><div class="dsub" id="ds"></div><div id="db"></div>
+  <button class="dclose" id="dc">סגור</button>
+  <button class="dclose" id="dgo" style="background:#1d4ed8;color:#fff">הצג על המקלדת</button>
+</div></div>
+
+<script>
+{
+const LET=['C','D','E','F','G','A','B'],LPC=[0,2,4,5,7,9,11];
+const ROOTS=[['C',0,0],['C#',0,1],['Db',1,-1],['D',1,0],['Eb',2,-1],['E',2,0],['F',3,0],['F#',3,1],['G',4,0],['Ab',5,-1],['A',5,0],['Bb',6,-1],['B',6,0]];
+// degree: [label, letter steps, semitones]
+const D={'1':['1',0,0],'2':['2',1,2],'b3':['♭3',2,3],'3':['3',2,4],'4':['4',3,5],'b5':['♭5',4,6],'5':['5',4,7],'#5':['#5',4,8],'6':['6',5,9],'bb7':['♭♭7',6,9],'b7':['♭7',6,10],'7':['7',6,11],'b9':['♭9',1,13],'9':['9',1,14],'#9':['#9',1,15],'11':['11',3,17],'13':['13',5,21]};
+const ROLE={'1':'השורש. הוא נותן לאקורד את השם, ובדרך כלל הוא גם התו שבבס (יד שמאל).',
+ '3':'השלישית הגדולה. זה התו שהופך את האקורד למז\'ור, כלומר שמח.',
+ 'b3':'השלישית הקטנה. זה התו שהופך את האקורד למינור, כלומר עצוב.',
+ '5':'הקווינטה. היא מייצבת את האקורד אבל לא משנה את האופי שלו, ולכן באקורדים גדולים משמיטים אותה ראשונה.',
+ 'b5':'קווינטה מונמכת. בינה לבין השורש יש 6 חצאי טונים (טריטון), המרווח הכי מתוח שיש.',
+ '#5':'קווינטה מוגבהת. היא "רוצה" להמשיך לעלות, ולכן יוצרת תחושת תנועה.',
+ '2':'בא במקום השלישית. בלי שלישית האקורד לא מז\'ור ולא מינור.',
+ '4':'בא במקום השלישית ו"רוצה" לרדת אליה. נשמע כמו המתנה.',
+ '6':'מוסיף צבע חמים בלי ליצור מתח.',
+ 'bb7':'7 שירדה פעמיים. בקלידים זה בדיוק כמו 6, אבל בתיאוריה כותבים 7 כי זו הקומה הרביעית בערימת השלישיות.',
+ 'b7':'ה-7 הקטנה. היא יוצרת מתח שרוצה להמשיך לאקורד הבא.',
+ '7':'ה-7 הגדולה, חצי טון מתחת לשורש הבא. צליל רך וחלומי.',
+ 'b9':'9 מונמכת, חצי טון מעל השורש באוקטבה הבאה. חיכוך חזק שמוסיף דרמה.',
+ '9':'9 זה ה-2, רק אוקטבה למעלה. מוסיף ברק לאקורד.',
+ '#9':'9 מוגבהת. נשמעת כמו שלישית קטנה מעל שלישית גדולה, וזה הצליל של בלוז.',
+ '11':'11 זה ה-4, רק אוקטבה למעלה.',
+ '13':'13 זה ה-6, רק אוקטבה למעלה. זה הצבע המיוחד של האקורד.'};
+// [id, suffix, degrees, Hebrew name, short, level, long explanation]
+const T=[
+ ['maj','',['1','3','5'],'מז\'ור','הבסיס של הכל: שורש, שלישית גדולה, קווינטה. נשמע שמח ויציב.',1,
+  'למה 4 ואז 3? הסולם המז\'ורי בנוי מצעדים: טון, טון, חצי, טון, טון, טון, חצי. אקורד נבנה כשמדלגים על כל תו שני בסולם, כלומר לוקחים את 1, 3 ו-5. מהשורש ל-3 יש שני טונים שלמים, שזה 4 חצאי טונים (שלישית גדולה). מ-3 ל-5 נשארים עוד 3 חצאי טונים.\nלמה זה נשמע יציב? הקווינטה היא המרווח הכי "מתמזג" אחרי האוקטבה, והשלישית הגדולה מופיעה באופן טבעי בצלילים העיליים של כל צליל. לכן האקורד נשמע כמו "בית".\nבפסנתר: ביד ימין אצבעות 1-3-5 (אגודל, אמה, זרת). ביד שמאל אפשר לנגן רק את השורש, נמוך.'],
+ ['m','m',['1','b3','5'],'מינור','כמו מז\'ור, רק השלישית יורדת קליד אחד. נשמע עצוב או רציני.',1,
+  'ההבדל היחיד ממז\'ור הוא שהשלישית יורדת בחצי טון: 3 חצאי טונים במקום 4. עכשיו האקורד בנוי מ-3 ואז 4, אותם שני מרווחים בסדר הפוך.\nהקווינטה נשארת, אז האקורד עדיין יציב. השלישית הקטנה היא שצובעת אותו בעצוב.\nבכל סולם מז\'ורי יש 3 אקורדי מינור טבעיים, על הדרגות 2, 3 ו-6. בסולם C אלה Dm, ‏Em ו-Am. בגלל זה הם מופיעים כל הזמן גם בשירים במז\'ור.'],
+ ['5','5',['1','5'],'פאוור קורד','רק שורש וקווינטה, בלי שלישית. לא מז\'ור ולא מינור.',2,
+  'זה לא באמת אקורד מלא: אין בו שלישית, אז אי אפשר לדעת אם הוא מז\'ור או מינור.\nנפוץ מאוד ברוק, כי בגיטרה חשמלית עם דיסטורשן שלישיות נשמעות עכורות. בפסנתר זה נשמע חזק ונקי ביד שמאל, ואפשר להכפיל את השורש באוקטבה מעל.'],
+ ['7','7',['1','3','5','b7'],'דומיננט 7','מז\'ור ועוד ♭7. יוצר מתח שרוצה "להיפתר" לאקורד הבא. נפוץ מאוד בבלוז ובפופ.',2,
+  'למה ♭7 ולא 7 רגילה? כי זה האקורד שנבנה באופן טבעי על הדרגה החמישית של הסולם. בסולם C הדרגה החמישית היא G. אם מערמים עליה תווים מתוך הסולם מקבלים G B D F, וה-F הוא ה-♭7 של G.\nבתוך האקורד, בין B ל-F יש 6 חצאי טונים (טריטון), המרווח הכי מתוח. ה-B רוצה לעלות ל-C, וה-F רוצה לרדת ל-E. לכן G7 "מושך" חזק ל-C. זה המנוע של רוב המוזיקה המערבית.\nכלל אצבע: אחרי X7 בדרך כלל יבוא האקורד שהשורש שלו נמצא 5 חצאי טונים מעל X. למשל D7 → G, ‏A7 → D.\nבפסנתר: ה-♭7 נמצא תמיד 2 חצאי טונים מתחת לשורש הבא.'],
+ ['maj7','maj7',['1','3','5','7'],'מז\'ור 7','מז\'ור ועוד ה-7 הגדולה, קליד אחד מתחת לשורש הבא. רך, ג\'אזי, חלומי.',2,
+  'כאן ה-7 היא בדיוק התו מתוך הסולם המז\'ורי של השורש: 11 חצאי טונים, חצי טון מתחת לאוקטבה. זה האקורד שנבנה טבעית על הדרגות 1 ו-4 של הסולם (Cmaj7 ו-Fmaj7 בסולם C).\nלמה הוא לא מתוח כמו 7? אין בו טריטון. יש בו רק חיכוך רך בין ה-7 לשורש שמעליה, וזה נותן את הצליל החלומי.\nטיפ: Cmaj7 זה C בבס ועוד Em מעליו (E G B). הרבה אקורדים "מסובכים" הם בעצם שני אקורדים פשוטים זה על זה.'],
+ ['m7','m7',['1','b3','5','b7'],'מינור 7','מינור ועוד ♭7. רך ומלנכולי, נפוץ בסול ובג\'אז.',2,
+  'מינור ועוד ♭7, כלומר 3+4+3 חצאי טונים. נבנה טבעית על הדרגות 2, 3 ו-6 של הסולם (Dm7, ‏Em7 ו-Am7 בסולם C).\nהמהלך Dm7 → G7 → Cmaj7 (שנקרא ii-V-I) הוא המהלך הכי נפוץ בג\'אז.\nטיפ: Am7 ו-C6 הם אותם תווים (A C E G). השם תלוי באיזה תו נמצא בבס.'],
+ ['sus2','sus2',['1','2','5'],'sus2','השלישית מוחלפת ב-2. לא שמח ולא עצוב, פתוח ואוורירי.',2,
+  'sus זה קיצור של suspended, "מושהה". מוציאים את השלישית, שהיא התו שקובע אם האקורד מז\'ור או מינור, ובמקומה שמים 2. לכן האקורד לא שמח ולא עצוב.\nהמבנה: 2 ואז 5 חצאי טונים. מעניין: Dsus2 (D E A) ו-Asus4 (A D E) הם אותם תווים.\nבפסנתר: לוקחים אקורד מז\'ור ומזיזים את האצבע האמצעית שני קלידים למטה.'],
+ ['sus4','sus4',['1','4','5'],'sus4','השלישית מוחלפת ב-4. נשמע "תלוי", ובדרך כלל חוזר אחר כך למז\'ור.',2,
+  'כאן השלישית מוחלפת ב-4, חצי טון מעליה. ה-4 "רוצה" לרדת לשלישית, ולכן בדרך כלל מנגנים Dsus4 ואחריו D. זה נשמע כמו לקחת נשימה ואז לשחרר.\nהמבנה: 5 ואז 2 חצאי טונים.\nבפסנתר: לוקחים אקורד מז\'ור, מזיזים את האצבע האמצעית קליד אחד למעלה, ואז מחזירים.'],
+ ['6','6',['1','3','5','6'],'שישית','מז\'ור ועוד 6. צבע רטרו וחמים.',3,
+  'מוסיפים את הדרגה השישית של הסולם המז\'ורי, 9 חצאי טונים מהשורש (2 קלידים מעל הקווינטה).\nלמה לא 7? ה-6 נותן צבע בלי למשוך לשום מקום, ולכן הוא מתאים לסיום של שיר, בעיקר בסווינג ובמוזיקה ישנה.\nכמו שראינו ב-m7: ‏C6 ו-Am7 הם אותם תווים.'],
+ ['m6','m6',['1','b3','5','6'],'מינור 6','מינור ועוד 6 גדולה. אפל ומסתורי.',3,
+  'מינור ועוד 6 גדולה (9 חצאי טונים), לא 6 קטנה. בין ה-♭3 ל-6 נוצר טריטון (ב-Dm6 זה F ו-B), ולכן הצליל מסתורי וקצת מתוח.\nנפוץ בטנגו, בכליזמר ובג\'אז ישן.'],
+ ['add9','add9',['1','3','5','9'],'add9','מז\'ור ועוד 9 (ה-2 אוקטבה למעלה), בלי 7. מבריק, נפוץ בפופ.',3,
+  'add פירושו "הוסף בלי לגעת בשאר". 9 זה אותו תו כמו 2, רק אוקטבה מעל (14 חצאי טונים). כשכתוב 9 בשם, הכוונה שהתו יושב מעל האקורד ולא בתוכו.\nההבדל מ-sus2: ב-add9 השלישית נשארת, אז זה עדיין מז\'ור. ההבדל מ-9: ב-add9 אין ♭7.\nבפסנתר אפשר גם לנגן 1-2-3-5 צמוד ביד אחת. זה נשמע קצת יותר עכור, אבל מאוד מקובל בפופ.'],
+ ['9','9',['1','3','5','b7','9'],'דומיננט 9','אקורד 7 ועוד 9. מלא וג\'אזי. בפסנתר מותר לוותר על הקווינטה.',3,
+  'כשמספר גדול מ-7 כתוב לבד (9, 11, 13), הכוונה שכל התווים של אקורד ה-7 כלולים, ועוד התו הזה. לכן D9 = ‏D7 ועוד E.\nזה ממשיך את רעיון הערימה: 1, 3, 5, 7, 9, ובכל פעם מדלגים על תו אחד בסולם.\nבפסנתר 5 תווים זה הרבה ליד אחת. בדרך כלל השמאלית מנגנת את השורש, והימנית 3, ♭7 ו-9 בלי הקווינטה, שהיא הכי פחות חשובה.'],
+ ['maj9','maj9',['1','3','5','7','9'],'מז\'ור 9','maj7 ועוד 9. רך, פתוח ומודרני.',3,
+  'maj7 ועוד 9, כלומר 1 3 5 7 9.\nטיפ: Cmaj9 זה C בבס ועוד Em7 מעליו (E G B D). צליל רך ופתוח, נפוץ בניאו-סול ובלו-פיי.'],
+ ['m9','m9',['1','b3','5','b7','9'],'מינור 9','m7 ועוד 9. חם ועשיר.',3,
+  'm7 ועוד 9 גדולה (14 חצאי טונים).\nטיפ: Am9 זה A בבס ועוד Cmaj7 מעליו (C E G B). אחד האקורדים הכי נפוצים בג\'אז ובסול.'],
+ ['11','11',['1','5','b7','9','11'],'דומיננט 11','אקורד 9 ועוד 11, בלי השלישית. פתוח וגוספלי.',3,
+  'לפי הכלל, 11 כולל 1 3 5 ♭7 9 11. אבל ה-11 (שהוא ה-4) מתנגש עם השלישית במרחק חצי טון, אז בפועל משמיטים את השלישית.\nמה שנשאר: 1 5 ♭7 9 11. לכן D11 נשמע כמעט כמו אקורד C עם D בבס (C/D).'],
+ ['13','13',['1','3','b7','13'],'דומיננט 13','אקורד 7 עם 13 מעליו. ג\'אזי ומלא.',3,
+  'בתיאוריה זה 7 תווים: 1 3 5 ♭7 9 11 13. זה יותר מדי לעשר אצבעות, וחלק מהתווים מתנגשים.\nבפועל שומרים רק את מה שמגדיר את האקורד: השורש, השלישית (מז\'ור או מינור), ה-♭7 (שהופך אותו לאקורד 7) וה-13 (הצבע). משמיטים את 5 ו-11, ולפעמים מוסיפים 9.\nזה כלל חשוב: באקורדים גדולים הקווינטה יוצאת ראשונה, כי היא לא משנה את האופי של האקורד.'],
+ ['7sus4','7sus4',['1','4','5','b7'],'7sus4','sus4 ועוד ♭7. מתח פתוח, נפוץ בפאנק ובגוספל.',3,
+  'אקורד 7 שבו השלישית מוחלפת ב-4. ה-♭7 נשאר, אבל בלי שלישית אין טריטון, אז המשיכה חלשה יותר.\nהרבה פעמים מנגנים D7sus4 ואחריו D7: ה-4 יורד לשלישית, ורק אז מגיע המתח המלא.\nטיפ: D7sus4 נשמע כמעט כמו אקורד C עם D בבס.'],
+ ['mmaj7','m(maj7)',['1','b3','5','7'],'מינור מז\'ור 7','מינור עם 7 גדולה. דרמטי, כמו פסקול של סרט מתח.',3,
+  'מינור, אבל עם 7 גדולה. השלישית העצובה יחד עם החיכוך של ה-maj7 נשמעים מותחים ודרמטיים.\nבדרך כלל מופיע במהלך שבו קו יורד: Am → Am(maj7) → Am7 → Am6. התו העליון יורד בחצאי טונים: A, ‏G#, ‏G, ‏F#.'],
+ ['7b9','7♭9',['1','3','5','b7','b9'],'7 עם ♭9','אקורד 7 ועוד 9 מונמכת. מתח חזק לפני מינור.',3,
+  'אקורד 7 ועוד 9 מונמכת, 13 חצאי טונים מהשורש (חצי טון מעל השורש, באוקטבה הבאה).\nזה מתח חזק במיוחד, ובדרך כלל מופיע לפני אקורד מינור: E7♭9 → Am.\nטיפ: E7♭9 בלי השורש = ‏G#dim7.'],
+ ['7s9','7#9',['1','3','5','b7','#9'],'7 עם #9','אקורד 7 ועוד 9 מוגבהת. בלוזי ומלוכלך.',3,
+  'אקורד 7 ועוד 9 מוגבהת (15 חצאי טונים). ה-#9 נופל על אותו קליד כמו ה-♭3, אז באקורד יש גם שלישית גדולה וגם "קטנה" בבת אחת.\nזה נותן צליל מלוכלך ובלוזי. הוא מוכר בתור "אקורד הנדריקס".\nבתיאוריה הוא נכתב כ-#9 ולא כ-♭3, כי הוא יושב מעל האקורד ולא במקום השלישית.'],
+ ['dim','dim',['1','b3','b5'],'מוקטן','מינור עם קווינטה מונמכת: 3 ואז 3. מתוח ולא יציב.',3,
+  'שתי שלישיות קטנות: 3 ואז 3. הקווינטה יורדת ל-♭5 (6 חצאי טונים), אז בין השורש לקווינטה יש טריטון, והאקורד מאבד את היציבות.\nנבנה טבעית על הדרגה השביעית של הסולם (Bdim בסולם C: ‏B D F). אלה 3 תווים מתוך G7, ולכן הוא מתפקד כמעט כמו אקורד 7 בלי שורש.\nנכתב גם עם °, למשל B°.'],
+ ['dim7','dim7',['1','b3','b5','bb7'],'מוקטן 7','ערימה של 3+3+3. סימטרי לגמרי: כל תו בו יכול להיות השורש.',3,
+  'ממשיכים לערום 3 חצאי טונים: 3+3+3. ה-7 יורד פעמיים (♭♭7). בקלידים זה בדיוק כמו 6, אבל לפי הכללים כותבים אותו כ-7.\nכל המרווחים שווים, אז האקורד מחלק את האוקטבה ל-4 חלקים שווים. לכן Cdim7, ‏E♭dim7, ‏F#dim7 ו-Adim7 הם אותם 4 קלידים! יש רק 3 אקורדי dim7 שונים בסך הכל.\nמשמש כמעבר: בין C ל-Dm אפשר לנגן C#dim7, והבס עולה בחצאי טונים.'],
+ ['m7b5','m7♭5',['1','b3','b5','b7'],'חצי מוקטן','מוקטן ועוד ♭7 (לא ♭♭7). נקרא גם ø.',3,
+  'אקורד מוקטן (1 ♭3 ♭5) ועוד ♭7 רגיל, 10 חצאי טונים. ההבדל מ-dim7 הוא רק ה-7: כאן ♭7, שם ♭♭7.\nזה האקורד שנבנה טבעית על הדרגה השביעית של הסולם עם 4 תווים (Bm7♭5 בסולם C: ‏B D F A). בסולם מינורי הוא מופיע על הדרגה השנייה, בתור ה-ii במהלך ii-V-i.\nטיפ: Bm7♭5 זה Dm עם B בבס.'],
+ ['aug','+',['1','3','#5'],'מוגדל','מז\'ור עם קווינטה מוגבהת: 4 ואז 4. נשמע חלומי ומוזר.',3,
+  'שתי שלישיות גדולות: 4 ואז 4. הקווינטה עולה בחצי טון (#5). נכתב גם aug.\nגם הוא סימטרי, כמו dim7: הוא מחלק את האוקטבה ל-3 חלקים שווים. לכן C+, ‏E+ ו-G#+ הם אותם קלידים.\nלעיתים קרובות משמש כמעבר: C → C+ → F. ה-G עולה ל-G#, ואז ל-A.']
+];
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={r:3,t:2,inv:0,mode:'learn',lvl:2};
+try{Object.assign(S,JSON.parse(localStorage.getItem('chordlab')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('chordlab',JSON.stringify(S))}catch(e){}};
+
+function spell(ri,deg){const[nm,lr,ar]=ROOTS[ri];const d=D[deg];const L=(lr+d[1])%7;const rootPc=(LPC[lr]+ar+12)%12;let pc=(rootPc+d[2])%12;let diff=((pc-LPC[L])%12+12)%12;if(diff>6)diff-=12;const acc=diff===0?'':diff===1?'#':diff===2?'##':diff===-1?'b':'bb';return LET[L]+acc}
+const pretty=n=>n.replace(/##/,'𝄪').replace(/#/,'♯').replace(/bb$/,'𝄫').replace(/b$/,'♭');
+const rootName=i=>pretty(ROOTS[i][0]);
+const rootPc=i=>(LPC[ROOTS[i][1]]+ROOTS[i][2]+12)%12;
+
+function voicing(ri,ti,inv){const r=rootPc(ri);let ns=T[ti][2].map(dg=>({dg,i:r+D[dg][2],nm:spell(ri,dg)}));ns.sort((a,b)=>a.i-b.i);for(let k=0;k<inv;k++)ns[k].i+=12;ns.sort((a,b)=>a.i-b.i);if(ns[0].i>=12&&ns[ns.length-1].i>34)ns.forEach(n=>n.i-=12);return ns}
+
+const N=37,BL=[1,3,6,8,10];
+function buildKb(el){let w='',b='',wi=0;const isB=i=>BL.includes(i%12),wc=[...Array(N).keys()].filter(i=>!isB(i)).length;
+ for(let i=0;i<N;i++){if(isB(i))b+=`<button class="b k" data-i="${i}" style="left:${wi/wc*100}%;width:${62/wc}%" aria-label="key ${i}"><span class="tag"></span></button>`;else{w+=`<button class="w k" data-i="${i}" aria-label="key ${i}"><span class="tag"></span>${i%12===0?`<span class="c-lbl">C${3+i/12}</span>`:''}</button>`;wi++}}
+ el.innerHTML=w+b}
+
+let ac;function tone(i,when=0,dur=1.4){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime+when,f=130.81*2**(i/12),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);g.connect(ac.destination);[['triangle',1,1],['sine',2,.3]].forEach(([ty,m,v])=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=ty;o.frequency.value=f*m;gg.gain.value=v;o.connect(gg).connect(g);o.start(t);o.stop(t+dur)})}catch(e){}}
+
+const kb=$('kb'),qkb=$('qkb');buildKb(kb);buildKb(qkb);
+
+function chips(el,arr,cur,cls,on){el.innerHTML=arr.map((a,i)=>`<button class="chip ${cls}" aria-pressed="${i===cur}" data-v="${i}">${a}</button>`).join('');el.onclick=e=>{const c=e.target.closest('.chip');if(c){on(+c.dataset.v)}}}
+
+function render(){
+ chips($('roots'),ROOTS.map((r,i)=>rootName(i)),S.r,'r',v=>{S.r=v;render();playChord()});
+ chips($('types'),T.map(t=>(rootName(S.r)+t[1])),S.t,'',v=>{S.t=v;S.inv=0;render();playChord()});
+ const t=T[S.t],ns=voicing(S.r,S.t,S.inv);
+ const invNames=['מצב יסודי','היפוך 1','היפוך 2','היפוך 3','היפוך 4'];
+ if(S.inv>=t[2].length)S.inv=0;
+ chips($('invs'),t[2].map((_,i)=>invNames[i]),S.inv,'',v=>{S.inv=v;render();playChord()});
+ const name=rootName(S.r)+t[1];
+ $('head').innerHTML=`<div class="big">${esc(name)}</div><div class="mute">${esc(t[3])}</div><button class="info" id="hi" aria-label="למה מנגנים אותו ככה"></button><button class="play" id="pl">▶ נגן יחד</button><button class="play ghost" id="ar">נגן תו אחר תו</button>`;
+ $('hi').onclick=()=>showType(S.t,S.r);$('pl').onclick=()=>playChord();$('ar').onclick=()=>voicing(S.r,S.t,S.inv).forEach((n,k)=>tone(n.i,k*.32,1.1));
+ kb.querySelectorAll('.k').forEach(k=>{k.classList.remove('on','rt');k.querySelector('.tag').innerHTML=''});
+ ns.forEach(n=>{const k=kb.querySelector(`[data-i="${n.i}"]`);if(!k)return;k.classList.add(n.dg==='1'?'rt':'on');k.querySelector('.tag').innerHTML=`${esc(pretty(n.nm))}<small>${esc(D[n.dg][0])}</small>`});
+ const first=kb.querySelector(`[data-i="${ns[0].i}"]`);if(first){const w=$('kbw');w.scrollLeft=Math.max(0,first.offsetLeft-w.clientWidth/4)}
+ // recipe from root, in root position
+ const root=voicing(S.r,S.t,0);let st='';root.forEach((n,k)=>{if(k)st+=`<span class="arr">+${n.i-root[k-1].i} →</span>`;st+=`<button class="nt ${n.dg==='1'?'rt':''}" data-dg="${esc(n.dg)}" data-nm="${esc(n.nm)}">${esc(pretty(n.nm))}<sup>${esc(D[n.dg][0])}</sup></button>`});
+ $('steps').innerHTML=st;
+ $('why').textContent=t[4];
+ $('formula').textContent=t[2].map(d=>D[d][0]).join('  ');
+ $('fdesc').textContent='חצאי טונים מהשורש: '+t[2].map(d=>D[d][2]).join(', ');
+ $('trick').textContent=S.inv?`בהיפוך מנגנים את אותם תווים, רק ש-${pretty(ns[0].nm)} נמצא הכי למטה. זה עוזר לעבור בין אקורדים בלי לקפוץ עם היד.`:'טיפ: ביד ימין אצבעות 1-3-5 לאקורד של שלושה תווים, 1-2-3-5 לאקורד של ארבעה.';
+ save();
+}
+// dialog
+let goT=null;const dlg=$('dlg');
+function openDlg(title,sub,paras,go){$('dt').textContent=title;$('ds').textContent=sub;$('db').innerHTML=paras.map(p=>`<p>${esc(p)}</p>`).join('');goT=go;$('dgo').style.display=go?'':'none';dlg.classList.add('open');$('dc').focus()}
+function closeDlg(){dlg.classList.remove('open')}
+$('dc').onclick=closeDlg;dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
+$('dgo').onclick=()=>{if(goT!=null){S.t=goT;S.inv=0;mode('learn');render();playChord();closeDlg();$('head').scrollIntoView({block:'center'})}};
+function showType(ti,ri){const t=T[ti],nm=rootName(ri)+t[1];
+ const notes=t[2].map(d=>pretty(spell(ri,d))).join(' ');
+ const roles=t[2].map(d=>`${D[d][0]} (${pretty(spell(ri,d))}), ${D[d][2]} חצאי טונים מהשורש: ${ROLE[d]}`);
+ openDlg(`${nm}: ${t[3]}`,`${t[2].map(d=>D[d][0]).join('  ')}   →   ${notes}`,[...t[6].split('\n'),'כל תו באקורד ומה הוא עושה:',...roles],ri===S.r&&ti===S.t&&S.mode==='learn'?null:ti)}
+$('why-i').onclick=()=>showType(S.t,S.r);
+$('steps').addEventListener('click',e=>{const b=e.target.closest('.nt');if(!b)return;const dg=b.dataset.dg;tone(voicing(S.r,S.t,0).find(n=>n.dg===dg).i,0,1);
+ openDlg(`${pretty(b.dataset.nm)}: הדרגה ${D[dg][0]}`,`${D[dg][2]} חצאי טונים מ-${rootName(S.r)}`,[ROLE[dg]],null)});
+$('ref').innerHTML=T.map((t,i)=>`<button class="rc" data-t="${i}"><b>C${esc(t[1])}</b><span>${esc(t[3])}</span><div class="f">${t[2].map(d=>D[d][0]).join(' ')}</div><span>${esc(t[4])}</span><span class="more">למה ככה? ›</span></button>`).join('');
+$('ref').addEventListener('click',e=>{const c=e.target.closest('.rc');if(c){const ti=+c.dataset.t;showType(ti,S.mode==='learn'?S.r:0);goT=ti;$('dgo').style.display=''}});
+function playChord(){voicing(S.r,S.t,S.inv).forEach(n=>tone(n.i))}
+kb.addEventListener('click',e=>{const k=e.target.closest('.k');if(k)tone(+k.dataset.i,0,1)});
+
+// intervals table
+$('ivt').innerHTML=['1','2','b3','3','4','b5','5','#5','6','b7','7','9'].map(d=>`<tr><td class="n">${D[d][0]}</td><td>${D[d][2]}</td><td class="n">${pretty(spell(0,d))}</td></tr>`).join('');
+
+// quiz
+let Q=null,sel=new Set(),sc={ok:0,all:0};
+const LV=['בסיסי: מז\'ור ומינור','+ אקורדי 7 ו-sus','הכל'];
+function newQ(){const pool=T.map((t,i)=>i).filter(i=>T[i][5]<=S.lvl+1);Q={r:Math.floor(Math.random()*ROOTS.length),t:pool[Math.floor(Math.random()*pool.length)]};sel.clear();$('qmsg').textContent='';$('qname').textContent=rootName(Q.r)+T[Q.t][1];drawQ()}
+function drawQ(marks){qkb.querySelectorAll('.k').forEach(k=>{const i=+k.dataset.i;k.className=k.className.replace(/ ?(sel|good|bad|on|rt)/g,'');k.querySelector('.tag').innerHTML='';if(marks&&marks[i])k.classList.add(marks[i]);else if(sel.has(i))k.classList.add('sel')})}
+qkb.addEventListener('click',e=>{const k=e.target.closest('.k');if(!k)return;const i=+k.dataset.i;sel.has(i)?sel.delete(i):(sel.add(i),tone(i,0,.9));drawQ()});
+const want=()=>new Set(T[Q.t][2].map(d=>(rootPc(Q.r)+D[d][2])%12));
+$('qcheck').onclick=()=>{if(!sel.size){$('qmsg').textContent='בחר קודם קלידים.';return}const w=want(),m={};let ok=true;const got=new Set();sel.forEach(i=>{got.add(i%12);if(w.has(i%12))m[i]='good';else{m[i]='bad';ok=false}});w.forEach(p=>{if(!got.has(p))ok=false});sc.all++;if(ok)sc.ok++;drawQ(m);sel.forEach(i=>tone(i,0,1.2));
+ $('qmsg').textContent=ok?'מעולה! זה בדיוק האקורד.':`עוד לא. התווים הם: ${T[Q.t][2].map(d=>pretty(spell(Q.r,d))).join(' ')}`;$('qmsg').style.color=ok?'var(--ok)':'var(--acc)';$('score').textContent=`צדקת ב-${sc.ok} מתוך ${sc.all}`};
+$('qclear').onclick=()=>{sel.clear();$('qmsg').textContent='';drawQ()};
+$('qnext').onclick=newQ;$('qwhy').onclick=()=>{showType(Q.t,Q.r);$('dgo').style.display='none'};
+$('qshow').onclick=()=>{const ns=voicing(Q.r,Q.t,0),m={};ns.forEach(n=>m[n.i]=n.dg==='1'?'rt':'on');drawQ(m);ns.forEach(n=>{const k=qkb.querySelector(`[data-i="${n.i}"]`);if(k)k.querySelector('.tag').innerHTML=`${esc(pretty(n.nm))}<small>${esc(D[n.dg][0])}</small>`;tone(n.i)});$('qmsg').textContent='ככה זה נראה. נסה לנגן בעצמך באוקטבה אחרת.';$('qmsg').style.color=''};
+function lv(){chips($('lvls'),LV,S.lvl,'',v=>{S.lvl=v;save();lv();newQ()})}
+
+function mode(m){S.mode=m;save();$('t-learn').setAttribute('aria-selected',m==='learn');$('t-quiz').setAttribute('aria-selected',m==='quiz');
+ ['learn','explain'].forEach(id=>$(id).style.display=m==='learn'?'':'none');document.querySelector('.kb-band').style.display=m==='learn'?'':'none';$('quiz').style.display=m==='quiz'?'block':'none';if(m==='quiz'&&!Q)newQ()}
+$('t-learn').onclick=()=>mode('learn');$('t-quiz').onclick=()=>mode('quiz');
+if(S.t>=T.length)S.t=0;if(S.r>=ROOTS.length)S.r=3;
+render();lv();mode(S.mode);
+}
+</script>
+</body>
+</html>
