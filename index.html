@@ -176,9 +176,9 @@ h2{font-size:17px;margin:0 0 8px}
     <div><label for="vol">הקול שלך באוזניות <span id="vv">300%</span></label>
     <input type="range" id="vol" min="0" max="1500" value="300">
     <label class="chk"><input type="checkbox" id="boost" checked> חיזוק אוטומטי של קול חלש</label></div>
-    <div style="margin-top:12px"><label for="gate">חיתוך רעש ונשימות <span id="gv">15%</span></label>
-    <input type="range" id="gate" min="0" max="100" value="15">
-    <p class="mute sm" style="margin:0">מעלים עד שנשימות ורעש הרקע נעלמים, אבל לא יותר מדי, אחרת גם לחישות ותחילת מילים ייחתכו. 0 = כבוי.</p></div>
+    <div style="margin-top:12px"><label for="gate">חיתוך רעש ונשימות <span id="gv">כבוי</span></label>
+    <input type="range" id="gate" min="0" max="100" value="0">
+    <p class="mute sm" style="margin:0">כבוי כברירת מחדל. אם יש רעש או נשימות, העלה לאט עד שהם נעלמים. אם הקול שלך נחתך כשאתה שר, הורד.</p></div>
     <div style="margin-top:12px"><label for="voc">הקול של הזמר בשיר <span id="vocv">100%</span></label>
     <input type="range" id="voc" min="0" max="100" value="100">
     <p class="mute sm" style="margin:0">ב-0% נשארים בעיקר הכלים. עובד רק על שירים מהנגן בדף, לא על יוטיוב (ליוטיוב יש ווליום בתוך הסרטון).</p></div>
@@ -296,7 +296,7 @@ function addGate(c){try{if(!c.audioWorklet||typeof AudioWorkletNode==='undefined
  gateUrl=gateUrl||URL.createObjectURL(new Blob([GATE_SRC],{type:'application/javascript'}));
  c.audioWorklet.addModule(gateUrl).then(()=>{if(c!==ctx)return;gate=new AudioWorkletNode(c,'gate',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
   try{hp.disconnect(cmp)}catch(e){}hp.connect(gate);gate.connect(cmp);setGate()}).catch(()=>{})}catch(e){}}
-function setGate(){const v=+$('gate').value;$('gv').textContent=v?v+'%':'כבוי';try{localStorage.setItem('cinor-gate',v)}catch(e){}if(gate)gate.parameters.get('th').value=v/100*.04}
+function setGate(){const v=+$('gate').value;$('gv').textContent=v?v+'%':'כבוי';try{localStorage.setItem('cinor-gate2',v)}catch(e){}if(gate)gate.parameters.get('th').value=v/100*.015}
 function setBoost(){const b=$('boost').checked;try{localStorage.setItem('cinor-boost',b?'1':'0')}catch(e){}
  if(cmp){cmp.threshold.value=b?-50:0;cmp.knee.value=b?24:0;cmp.ratio.value=b?4:1;mk.gain.value=b?3:1}}
 function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').value/100;
@@ -306,9 +306,9 @@ function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').valu
 document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{$('tv').value=b.dataset.tv;setMix()});
 try{if(localStorage.getItem('cinor-boost')==='0')$('boost').checked=false}catch(e){}
 $('boost').onchange=setBoost;
-try{const g=localStorage.getItem('cinor-gate');if(g!==null)$('gate').value=g}catch(e){}
+try{const g=localStorage.getItem('cinor-gate2');if(g!==null)$('gate').value=g}catch(e){}
 $('gate').oninput=setGate;setGate();
-$('mixreset').onclick=()=>{$('gate').value=15;$('boost').checked=true;$('vol').value=300;$('voc').value=100;$('tv').value=100;$('rev').value=25;setMix();setVoc()};
+$('mixreset').onclick=()=>{$('gate').value=0;$('boost').checked=true;$('vol').value=300;$('voc').value=100;$('tv').value=100;$('rev').value=25;setMix();setVoc()};
 
 function pitch(b,sr,gate=0.015,sub=false){
  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<gate)return -1;
@@ -327,7 +327,7 @@ function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0
  if(f>0){const m=69+12*Math.log2(f/440),r=Math.round(m),cents=(m-r)*100;N.textContent=NAMES[((r%12)+12)%12]+Math.floor(r/12-1);N.classList.add('hit');H.textContent=f.toFixed(1)+' Hz   '+(cents>=0?'+':'')+cents.toFixed(0)+' cents';
   nd.style.left=(50+cents)+'%';nd.style.background=Math.abs(cents)<15?'var(--ok)':'var(--acc)';sungPc=((r%12)+12)%12}
  else{N.classList.remove('hit');nd.style.background='var(--mute)';sungPc=-1}
- chFit();if(tOn)tTick(f);gAdd(f);gDraw();
+ chFit();if(tOn)tTick(f);gAdd(f);if(++gTick%2===0)gDraw();
  raf=requestAnimationFrame(loop)}
 
 async function start(){
@@ -489,7 +489,7 @@ async function melLoad(s){const tok=++melTok;mel=null;gUser=[];
  catch(e){if(tok===melTok)$('gtxt').textContent='לא הצלחתי לנתח את המנגינה של השיר הזה.'}}
 const melAt=t=>{if(!mel)return 0;const i=Math.round((t-mel.t0)/mel.hop);return i>=0&&i<mel.m.length?mel.m[i]/10:0};
 // live graph: singer (from the file) and you (from the mic), both placed on the time the song is heard at
-let gUser=[],gK=0,gC=60,gS=18,gFrame=0,gBase='';
+let gTick=0,gUser=[],gK=0,gC=60,gS=18,gFrame=0,gBase='';
 const gLat=()=>ctx?((ctx.baseLatency||0)+(ctx.outputLatency||0)):0;
 const GN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 function gAdd(f){if(!(f>0))return;const singer=mel&&A&&!A.paused,base=singer?'s':'c',t=singer?A.currentTime-gLat():performance.now()/1000;
