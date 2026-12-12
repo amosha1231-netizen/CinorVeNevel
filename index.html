@@ -98,7 +98,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
   <h1>שמע את עצמך שר</h1>
   <p class="mute">הקול שלך נכנס למיקרופון וחוזר ישר לאוזניות, כך שאתה שומע אותו כמו שאחרים שומעים.</p>
 
-  <p class="sm"><a href="#tuner">🎸 טיונר לגיטרה</a></p>
+  <p class="sm"><a href="#tuner">🎸 טיונר לגיטרה</a> · <a href="#lab">🎹 מעבדת אקורדים</a></p>
 
   <div class="card warn">
     <p><b>לפני שמתחילים:</b></p>
@@ -195,6 +195,13 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
       <div class="scale"><span>-50</span><span>נמוך</span><span>מכוון</span><span>גבוה</span><span>+50</span></div>
       <div id="thz" style="margin-top:6px"></div>
     </div>
+  </div>
+
+  <div class="card" id="lab">
+    <h2>🎹 מעבדת אקורדים לפסנתר</h2>
+    <p class="mute sm">בוחרים תו ושם אקורד, והמקלדת מראה אילו קלידים ללחוץ ולמה. יש גם תרגול והסברים לכל סוג אקורד.</p>
+    <div class="row"><button class="btn pri" id="labgo">פתח את המעבדה</button><a class="btn" href="lab.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">פתח במסך נפרד</a></div>
+    <iframe id="labf" title="מעבדת אקורדים" hidden style="width:100%;height:min(86vh,820px);border:1.5px solid var(--line);border-radius:12px;margin-top:12px;background:var(--bg)"></iframe>
   </div>
 
   <button id="beep" class="btn" style="width:100%">בדיקת צליל באוזניות</button>
@@ -459,6 +466,7 @@ function tTick(f){const S=$('tstr'),M=$('tmsg'),nd=$('tneedle');
   if(ac>350){M.textContent=c<0?'נמוך מאוד. בדוק שזה המיתר הנכון, ואז מתח אותו':'גבוה מאוד. בדוק שזה המיתר הנכון, ואז שחרר אותו';M.className=c<0?'lo':'hi'}
   else{M.textContent=c<0?'נמוך ↑ מתח קצת את המיתר':'גבוה ↓ שחרר קצת את המיתר';M.className=c<0?'lo':'hi'}}
  $('thz').textContent=fm.toFixed(1)+' Hz  →  '+tf.toFixed(1)+' Hz   '+(c>=0?'+':'')+c.toFixed(0)+' cents'}
+$('labgo').onclick=()=>{const f=$('labf');if(f.hidden){if(!f.src)f.src='lab.html';f.hidden=false;$('labgo').textContent='סגור את המעבדה';f.scrollIntoView({block:'nearest'})}else{f.hidden=true;$('labgo').textContent='פתח את המעבדה'}};
 setMix();
 }
 </script>
