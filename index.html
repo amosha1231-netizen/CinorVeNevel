@@ -175,7 +175,7 @@ h2{font-size:17px;margin:0 0 8px}
     <h2>מיקסר</h2>
     <div><label for="vol">הקול שלך באוזניות <span id="vv">300%</span></label>
     <input type="range" id="vol" min="0" max="1500" value="300">
-    <label class="chk"><input type="checkbox" id="boost" checked> חיזוק אוטומטי של קול חלש</label></div>
+    <label class="chk"><input type="checkbox" id="boost" checked> חיזוק אוטומטי של קול חלש (מעלה בעדינות קול שקט ולא מגביר רעש)</label></div>
     <div style="margin-top:12px"><label for="gate">חיתוך רעש ונשימות <span id="gv">כבוי</span></label>
     <input type="range" id="gate" min="0" max="100" value="0">
     <p class="mute sm" style="margin:0">כבוי כברירת מחדל. אם יש רעש או נשימות, העלה לאט עד שהם נעלמים. אם הקול שלך נחתך כשאתה שר, הורד.</p></div>
@@ -264,7 +264,7 @@ h2{font-size:17px;margin:0 0 8px}
 {
 const $=id=>document.getElementById(id);
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-let hp,cmp,mk,gate,gateUrl,ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=false,trackSrc,trackG,recDest,recG,mr,chunks=[],oct=4,recording=false;
+let hp,mk,gate,gateUrl,ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=false,trackSrc,trackG,recDest,recG,mr,chunks=[],oct=4,recording=false;
 
 function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
   ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
@@ -273,7 +273,7 @@ function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSessi
   dry.connect(lim);conv.connect(wet).connect(lim);
   an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
   mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';
-  cmp=ctx.createDynamicsCompressor();cmp.attack.value=.005;cmp.release.value=.25;mk=ctx.createGain();hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;mono.connect(hp);hp.connect(cmp);cmp.connect(mk);addGate(ctx);mk.connect(dry);mk.connect(conv);mono.connect(an);
+  mk=ctx.createGain();hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;mono.connect(hp);hp.connect(mk);addGate(ctx);mk.connect(dry);mk.connect(conv);mono.connect(an);
   trackG=ctx.createGain();trackG.connect(ctx.destination);
   recDest=null;recG=ctx.createGain();mono.connect(recG);
   ctx.onstatechange=()=>{if((on||trackSrc)&&ctx.state!=='running')ctx.resume()};
@@ -282,23 +282,33 @@ function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSessi
 
 function impulse(c,sec=1.6,decay=3){const n=c.sampleRate*sec,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
 
-// noise gate (AudioWorklet): mutes the voice monitor while the mic only hears background noise or breathing.
-// The level is checked on every sample, so the start of a word is not cut. If the browser has no worklets the gate is simply skipped.
-const GATE_SRC=`class Gate extends AudioWorkletProcessor{
- static get parameterDescriptors(){return[{name:'th',defaultValue:.006,minValue:0,maxValue:.3}]}
- constructor(){super();this.e=0;this.g=0;this.h=0}
- process(i,o,p){const x=i[0]&&i[0][0],y=o[0][0];if(!x||!y)return true;const th=p.th[0],a=1-Math.exp(-1/(sampleRate*.001)),r=1-Math.exp(-1/(sampleRate*.05)),ga=1-Math.exp(-1/(sampleRate*.002)),gr=1-Math.exp(-1/(sampleRate*.03)),hold=sampleRate*.15;
-  for(let n=0;n<x.length;n++){const v=Math.abs(x[n]);this.e+=(v>this.e?a:r)*(v-this.e);if(this.e>th)this.h=0;else this.h++;
-   const t=(th<=0||this.e>th||this.h<hold)?1:0;this.g+=(t>this.g?ga:gr)*(t-this.g);y[n]=x[n]*this.g}
+// Voice processor (AudioWorklet), per sample so word starts are not cut:
+// - AGC: lifts a quiet voice to a steady level (up to 30x) only while the voice is clearly above the tracked noise floor, and drifts back to plain gain in pauses, so noise and breaths are not boosted
+// - optional gate (slider, off by default): mutes the monitor below a level you choose
+// Without worklet support (old browsers) it falls back to a plain 4x gain.
+const GATE_SRC=`class Vox extends AudioWorkletProcessor{
+ static get parameterDescriptors(){return[{name:'th',defaultValue:0,minValue:0,maxValue:.3},{name:'agc',defaultValue:1,minValue:0,maxValue:1},{name:'tgt',defaultValue:.08,minValue:.01,maxValue:1},{name:'maxg',defaultValue:30,minValue:1,maxValue:100}]}
+ constructor(){super();this.e=0;this.e2=0;this.q=0;this.f=.005;this.gg=1;this.h=0;this.g=2}
+ process(i,o,p){const x=i[0]&&i[0][0],y=o[0][0];if(!x||!y)return true;const th=p.th[0],agc=p.agc[0]>.5,tgt=p.tgt[0],mx=p.maxg[0],sr=sampleRate,
+  a=1-Math.exp(-1/(sr*.001)),r=1-Math.exp(-1/(sr*.05)),a2=1-Math.exp(-1/(sr*.01)),r2=1-Math.exp(-1/(sr*.15)),kq=1-Math.exp(-1/(sr*.03)),fd=1-Math.exp(-1/(sr*.3)),fu=1-Math.exp(-1/(sr*5)),
+  ga=1-Math.exp(-1/(sr*.002)),gr=1-Math.exp(-1/(sr*.03)),ca=1-Math.exp(-1/(sr*.06)),cr=1-Math.exp(-1/(sr*.3)),cd=1-Math.exp(-1/(sr*2)),hold=sr*.15;
+  for(let n=0;n<x.length;n++){const v=Math.abs(x[n]);this.e+=(v>this.e?a:r)*(v-this.e);this.e2+=(v>this.e2?a2:r2)*(v-this.e2);this.q+=(x[n]*x[n]-this.q)*kq;const rms=Math.sqrt(this.q);
+   // noise floor: follows the quietest level quickly, rises very slowly, never counts clear voice
+   if(rms<.02)this.f+=(rms<this.f?fd:fu)*(rms-this.f);if(this.f>.008)this.f=.008;
+   // optional manual gate (slider)
+   if(th>0){if(this.e>th)this.h=0;else this.h++}const t=(th<=0||this.e>th||this.h<hold)?1:0;this.gg+=(t>this.gg?ga:gr)*(t-this.gg);
+   // AGC: follow the voice only while it is clearly above the noise floor; otherwise drift back to plain gain
+   if(agc){if(rms>Math.max(3*this.f,.006)){const w=Math.min(mx,Math.max(1,tgt/Math.max(this.e2,1e-4)));this.g+=(w-this.g)*(w<this.g?ca:cr)}else this.g+=(1-this.g)*cd}
+   y[n]=x[n]*(agc?this.g:1)*this.gg}
   return true}}
-registerProcessor('gate',Gate);`;
+registerProcessor('vox',Vox);`;
 function addGate(c){try{if(!c.audioWorklet||typeof AudioWorkletNode==='undefined')return;
  gateUrl=gateUrl||URL.createObjectURL(new Blob([GATE_SRC],{type:'application/javascript'}));
- c.audioWorklet.addModule(gateUrl).then(()=>{if(c!==ctx)return;gate=new AudioWorkletNode(c,'gate',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
-  try{hp.disconnect(cmp)}catch(e){}hp.connect(gate);gate.connect(cmp);setGate()}).catch(()=>{})}catch(e){}}
+ c.audioWorklet.addModule(gateUrl).then(()=>{if(c!==ctx)return;gate=new AudioWorkletNode(c,'vox',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+  try{hp.disconnect(mk)}catch(e){}hp.connect(gate);gate.connect(mk);setGate();setBoost()}).catch(()=>{})}catch(e){}}
 function setGate(){const v=+$('gate').value;$('gv').textContent=v?v+'%':'כבוי';try{localStorage.setItem('cinor-gate2',v)}catch(e){}if(gate)gate.parameters.get('th').value=v/100*.015}
 function setBoost(){const b=$('boost').checked;try{localStorage.setItem('cinor-boost',b?'1':'0')}catch(e){}
- if(cmp){cmp.threshold.value=b?-50:0;cmp.knee.value=b?24:0;cmp.ratio.value=b?4:1;mk.gain.value=b?3:1}}
+ if(mk){mk.gain.value=gate?1:(b?4:1);if(gate)gate.parameters.get('agc').value=b?1:0}}
 function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').value/100;
  $('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';$('tvv').textContent=$('tv').value+'%';
  setBoost();if(dry){dry.gain.value=tOn?0:v;wet.gain.value=tOn?0:v*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
@@ -512,7 +522,7 @@ function gDraw(){const cv=$('gcv');if(!cv||!cv.offsetParent)return;const dpr=win
  if(singer){g.strokeStyle='#5aa9ff';g.lineWidth=5;g.lineCap='round';g.beginPath();let pen=false;const step=mel.hop;
   for(let t=now-past;t<=now+fut;t+=step){const v=melAt(t);if(v){const x=X(t),y=Y(v);if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true}}else pen=false}g.stroke()}
  g.lineWidth=4;g.lineCap='round';
- for(let i=1;i<gUser.length;i++){const a=gUser[i-1],b=gUser[i];if(b.t<now-past||b.t-a.t>.2)continue;const sg=singer?melAt(b.t):0;g.strokeStyle=!sg||Math.abs(b.m-sg)>.8?'#ff5d73':'#2fbf7a';g.beginPath();g.moveTo(X(a.t),Y(a.m));g.lineTo(X(b.t),Y(b.m));g.stroke()}
+ for(let i=1;i<gUser.length;i++){const a=gUser[i-1],b=gUser[i];if(b.t<now-past||b.t-a.t>.2||Math.abs(b.m-a.m)>4)continue;const sg=singer?melAt(b.t):0;g.strokeStyle=!sg||Math.abs(b.m-sg)>.8?'#ff5d73':'#2fbf7a';g.beginPath();g.moveTo(X(a.t),Y(a.m));g.lineTo(X(b.t),Y(b.m));g.stroke()}
  if(++gFrame%10===0&&(singer||gUser.length)){let sum=0,n=0;if(singer)for(let i=gUser.length-1;i>=0&&gUser[i].t>now-.8;i--){const sg=melAt(gUser[i].t);if(sg){sum+=gUser[i].m-sg;n++}}
   const T=$('gtxt');if(singer&&n>3){const d=sum/n;T.style.color=Math.abs(d)<.6?'var(--ok)':'#ffb35c';T.textContent=Math.abs(d)<.6?'בדיוק על הזמר ✓':(d<0?'אתה נמוך מהזמר ב-':'אתה גבוה מהזמר ב-')+Math.abs(d).toFixed(1)+' חצאי טונים'}
   else if(singer){T.style.color='';T.textContent=''}}}
