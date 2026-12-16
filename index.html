@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>שירה עם אוזניות</title>
+<title>כינור ונבל</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14151a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="כינור ונבל">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <style>
 /* VOICE: a quiet practice booth, one big control
    IDEA: a vocal booth monitor: you hear yourself, the track, and the needle shows the note you hit
@@ -99,10 +107,14 @@ h2{font-size:17px;margin:0 0 8px}
 .warn summary{cursor:pointer;min-height:28px;list-style-position:inside}
 .warn[open] summary{margin-bottom:6px}
 .tab[hidden]{display:none}
+#nav{grid-template-columns:repeat(5,1fr)!important}
 #nav{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(528px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;border-radius:26px;background:#1e2028ee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff14;box-shadow:0 10px 30px #000a}
 #nav button{border:0;background:none;border-radius:20px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute);font-weight:600}
 #nav button i{font-style:normal;font-size:22px;line-height:1}
 #nav button[aria-current=true]{background:#e8334e30;color:#ff8597}
+.acc-steps{margin:6px 0 0;padding-inline-start:20px}.acc-steps li{margin-bottom:6px}
+input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;direction:ltr;text-align:left}
+.pill{display:inline-block;padding:2px 10px;border-radius:12px;background:#2fbf7a30;color:#5fe0a0;font-size:13px}
 .chh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .chh h2{margin:0}.chh .btn{min-height:36px;padding:0 14px;font-size:14px}
 #chcard.min>*:not(.chh){display:none}
@@ -254,11 +266,47 @@ h2{font-size:17px;margin:0 0 8px}
 
   </section>
 
+  <section class="tab" id="tab-acct" hidden>
+  <div class="card" id="installcard">
+    <h2>📲 התקנה כאפליקציה</h2>
+    <p class="mute sm" id="instmsg"></p>
+    <div class="row"><button class="btn pri" id="instbtn" hidden>התקן את האפליקציה</button></div>
+    <div id="iosHow" hidden>
+      <p class="sm" style="margin:6px 0 0"><b>באייפון (בספארי):</b></p>
+      <ol class="acc-steps sm"><li>לחץ על כפתור השיתוף (הריבוע עם החץ למעלה) בתחתית או בראש המסך.</li><li>גלול ובחר "הוסף למסך הבית".</li><li>לחץ "הוסף". האייקון יופיע במסך הבית והדף ייפתח כמו אפליקציה, בלי שורת כתובת.</li></ol>
+      <p class="mute sm" style="margin:6px 0 0">חשוב: אפליקציה שמותקנת באייפון שומרת נתונים בנפרד מהדפדפן. שירים ששמרת בספארי לא יופיעו בה עד שתתחבר לחשבון גוגל ותסנכרן.</p>
+    </div>
+  </div>
+
+  <div class="card" id="acctcard">
+    <h2>☁️ חשבון גוגל וסנכרון</h2>
+    <p class="mute sm">מתחברים עם גוגל, והשירים ששמרת, הסרטונים האחרונים וההגדרות נשמרים בתיקייה פרטית ומוסתרת בגוגל דרייב שלך, ומופיעים בכל מכשיר שתתחבר בו. אין שרת ואין שום דבר אצלנו: הכול נשמר בחשבון שלך.</p>
+    <p id="acctstat" class="sm" style="min-height:22px"></p>
+    <div class="row"><button class="btn pri" id="gin">התחבר עם גוגל</button><button class="btn" id="gsync" hidden>סנכרן עכשיו</button><button class="btn" id="gout" hidden>התנתק</button></div>
+    <p class="mute sm" id="gprog" style="margin:8px 0 0"></p>
+    <details id="gsetup" style="margin-top:12px"><summary class="sm" style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>הגדרה חד־פעמית (נדרשת פעם אחת)</b></summary>
+      <p class="mute sm">גוגל דורשת "מזהה לקוח" (Client ID) כדי שהדף יוכל לבקש כניסה. זה חינם ולוקח כ-10 דקות, במחשב:</p>
+      <ol class="acc-steps sm">
+        <li>היכנס ל-<a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> עם חשבון הגוגל שלך, וצור פרויקט חדש (שם חופשי, למשל "cinor").</li>
+        <li>בתפריט: APIs &amp; Services ← Library, חפש <b>Google Drive API</b> ולחץ Enable.</li>
+        <li>בתפריט: APIs &amp; Services ← OAuth consent screen (או Google Auth Platform). בחר User type: <b>External</b>, מלא שם אפליקציה ("כינור ונבל") ואת האימייל שלך.</li>
+        <li>בשלב ה-Scopes הוסף את <b>.../auth/drive.appdata</b> (גישה רק לתיקיית האפליקציה). בסוף לחץ <b>Publish app</b> כדי שהכניסה לא תפוג כל שבוע (אין צורך באישור של גוגל כי ההרשאה הזו לא רגישה).</li>
+        <li>בתפריט: Credentials ← Create credentials ← <b>OAuth client ID</b>. סוג: Web application. תחת Authorized JavaScript origins הוסף: <span dir="ltr" style="user-select:all">https://amosha1231-netizen.github.io</span></li>
+        <li>העתק את ה-Client ID (נגמר ב-<span dir="ltr">.apps.googleusercontent.com</span>) והדבק כאן:</li>
+      </ol>
+      <input type="text" class="cid" id="cid" placeholder="1234567890-abc...apps.googleusercontent.com" aria-label="Google Client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="row"><button class="btn" id="cidsave">שמור</button></div>
+      <p class="mute sm">שמות התפריטים אצל גוגל משתנים מדי פעם, אבל הרעיון זהה. ה-Client ID אינו סוד, אפשר לשמור אותו.</p>
+    </details>
+  </div>
+  </section>
+
   <nav id="nav" aria-label="ניווט">
     <button data-tab="sing" aria-current="true"><i>🎤</i>שירה</button>
     <button data-tab="rec"><i>🔴</i>הקלטה</button>
     <button data-tab="tuner"><i>🎸</i>טיונר</button>
     <button data-tab="lab"><i>🎹</i>אקורדים</button>
+    <button data-tab="acct"><i>☁️</i>חשבון</button>
   </nav>
 </main>
 
@@ -371,12 +419,12 @@ $('go').onclick=()=>on?stop():start();
 function ytId(u){u=u.trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
 // last 5 videos, kept in this browser
 const YK='cinor-yt';const ytH=()=>{try{return JSON.parse(localStorage.getItem(YK))||[]}catch(e){return[]}};
-function ytSave(h){try{localStorage.setItem(YK,JSON.stringify(h))}catch(e){}renderYt()}
+function ytSave(h){try{localStorage.setItem(YK,JSON.stringify(h))}catch(e){}renderYt();try{syncMark('yt')}catch(e){}}
 function renderYt(){const h=ytH().map(v=>{const id=ytId(String(v.id||''))||ytId(String(v.url||''));return id?{id,title:v.title}:null}).filter(Boolean),box=$('ythist');box.textContent='';box.className=h.length?'yth':'';if(!h.length)return;
  const t=document.createElement('p');t.className='mute sm';t.textContent='סרטונים אחרונים (לחיצה טוענת אותם):';box.appendChild(t);
  h.forEach(v=>{const b=document.createElement('button');b.append(v.title||v.id);const l=document.createElement('small');l.textContent='youtu.be/'+v.id;b.appendChild(l);b.onclick=()=>{$('yt').value='https://youtu.be/'+v.id;loadYt(v.id)};box.appendChild(b)})}
-function ytRemember(id){let h=ytH().filter(v=>v.id!==id);const old=ytH().find(v=>v.id===id);h.unshift({id,title:old&&old.title,url:'https://youtu.be/'+id});ytSave(h.slice(0,8));
- if(!old||!old.title)fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.title)return;ytSave(ytH().map(v=>v.id===id?{id,title:j.title,url:v.url}:v))}).catch(()=>{})}
+function ytRemember(id){let h=ytH().filter(v=>v.id!==id);const old=ytH().find(v=>v.id===id);h.unshift({id,title:old&&old.title,url:'https://youtu.be/'+id,ts:Date.now()});ytSave(h.slice(0,8));
+ if(!old||!old.title)fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.title)return;ytSave(ytH().map(v=>v.id===id?{id,title:j.title,url:v.url,ts:v.ts}:v))}).catch(()=>{})}
 renderYt();
 $('ytgo').onclick=()=>loadYt(ytId($('yt').value));
 function loadYt(id){const b=$('ytbox');
@@ -403,10 +451,10 @@ function renderSongs(){const box=$('songs');box.textContent='';
  $('pp').disabled=!songs.length;$('pp').textContent=A.paused?'▶ נגן ושיר':'⏸ עצור את השיר'}
 function pick(i){if(i===cur)return;cur=i;if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(songs[i].blob);A.src=curUrl;A.hidden=false;renderSongs();chLoad(songs[i]);melLoad(songs[i])}
 async function loadSongs(){try{songs=await tx('readonly',st=>st.getAll())||[]}catch(e){songs=[]}if(songs.length)pick(0);renderSongs()}
-async function delSong(i){const s=songs[i];try{await tx('readwrite',st=>st.delete(s.id))}catch(e){}try{localStorage.removeItem(chKey(s))}catch(e){}songs.splice(i,1);
+async function delSong(i){const s=songs[i];try{await tx('readwrite',st=>st.delete(s.id))}catch(e){}try{localStorage.removeItem(chKey(s))}catch(e){}songs.splice(i,1);try{syncMark('del',s)}catch(e){}
  if(i===cur){A.pause();A.removeAttribute('src');A.hidden=true;cur=-1;chTok++;chData=null;mel=null;melTok++;try{localStorage.removeItem(melKey(s))}catch(e){}chShow(-1);if(songs.length)pick(0)}else if(i<cur)cur--;renderSongs()}
 $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;ensureCtx();hookTrack();
- for(const f of fs){const s={name:f.name.replace(/\.[^.]+$/,''),blob:f};try{s.id=await tx('readwrite',st=>st.add({name:s.name,blob:f}))}catch(err){$('st').textContent='השיר נוסף, אבל לא הצלחתי לשמור אותו לפעם הבאה.'}songs.push(s)}
+ for(const f of fs){const s={name:f.name.replace(/\.[^.]+$/,''),blob:f};try{s.id=await tx('readwrite',st=>st.add({name:s.name,blob:f}))}catch(err){$('st').textContent='השיר נוסף, אבל לא הצלחתי לשמור אותו לפעם הבאה.'}songs.push(s);try{syncMark('add',s)}catch(e){}}
  pick(songs.length-fs.length)};
 // vocal remover: singers are usually mixed in the centre (same in left and right).
 // out = side (L-R, keeps the instruments panned to the sides) + v*mid + (1-v)*low part of mid (keeps bass and kick)
@@ -686,8 +734,120 @@ $('labgo').onclick=()=>{const f=$('labf');if(f.hidden){if(!f.src)f.src='lab.html
 function chHide(h){$('chcard').classList.toggle('min',h);$('chhide').textContent=h?'הצג':'הסתר';try{localStorage.setItem('cinor-chhide',h?'1':'0')}catch(e){}}
 $('chhide').onclick=()=>chHide(!$('chcard').classList.contains('min'));
 try{chHide(localStorage.getItem('cinor-chhide')==='1')}catch(e){}
+// ===== installable app (PWA) =====
+const isStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIos=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let instEv=null;
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+function instUi(){$('instbtn').hidden=!instEv;$('iosHow').hidden=!(isIos&&!isStandalone);
+ $('instmsg').textContent=isStandalone?'האפליקציה כבר מותקנת ופועלת במסך מלא ✓':instEv?'אפשר להתקין את כינור ונבל כאפליקציה: אייקון במסך הבית, פתיחה במסך מלא, והדף נטען גם בלי אינטרנט (לשירה צריך מיקרופון, ושירים מיוטיוב צריכים אינטרנט).':isIos?'באייפון ההתקנה נעשית ידנית דרך ספארי, בכמה לחיצות:':'בכרום או באדג׳ (מחשב או אנדרואיד) יופיע כאן כפתור התקנה. אפשר גם דרך תפריט הדפדפן ← "התקן אפליקציה" או "הוסף למסך הבית".'}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instUi()});
+addEventListener('appinstalled',()=>{instEv=null;instUi()});
+$('instbtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;instUi()};
+instUi();
+
+// ===== Google sign-in + sync through the hidden Drive appDataFolder (no server) =====
+const SK='cinor-sync',SCOPE='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
+const DR='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
+const sm=()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}};
+const smSave=m=>{try{localStorage.setItem(SK,JSON.stringify(m))}catch(e){}};
+const skey=s=>String(s.name).slice(0,40)+'|'+(s.blob?s.blob.size:0);
+const syOn=()=>{try{return localStorage.getItem('cinor-gon')==='1'&&!!localStorage.getItem('cinor-gcid')}catch(e){return false}};
+let syTok=null,syExp=0,syUser='',syBusy=false,syTimer=0;
+function syncMark(kind,s){const m=sm(),n=Date.now();
+ if(kind==='yt')m.ytAt=n;else if(kind==='set')m.settingsAt=n;
+ else if(kind==='add'){m.added=m.added||{};m.added[skey(s)]=n;m.names=m.names||{};m.names[skey(s)]=s.name}
+ else if(kind==='del'){m.deleted=m.deleted||{};m.deleted[skey(s)]=n}
+ smSave(m);syncSoon()}
+function syncSoon(){if(!syOn())return;clearTimeout(syTimer);syTimer=setTimeout(()=>syncNow(false),4000)}
+const SETIDS=['vol','voc','tv','rev','gate'];
+const getSet=()=>{const o={};SETIDS.forEach(i=>o[i]=$(i).value);o.boost=$('boost').checked;return o};
+function applySet(o){SETIDS.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});if(o.boost!=null)$('boost').checked=!!o.boost;setMix();setVoc();setGate()}
+[...SETIDS,'boost'].forEach(i=>$(i).addEventListener('change',()=>syncMark('set')));
+$('mixreset').addEventListener('click',()=>syncMark('set'));
+document.querySelectorAll('[data-tv]').forEach(b=>b.addEventListener('click',()=>syncMark('set')));
+function loadGis(){return new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>no(new Error('offline'));document.head.appendChild(s)})}
+function getToken(interactive){return new Promise(async(ok,no)=>{
+ if(syTok&&Date.now()<syExp-60000)return ok(syTok);
+ let cid='';try{cid=localStorage.getItem('cinor-gcid')||''}catch(e){}
+ if(!cid)return no(new Error('nocid'));
+ try{await loadGis()}catch(e){return no(e)}
+ try{const c=google.accounts.oauth2.initTokenClient({client_id:cid,scope:SCOPE,
+  callback:r=>{if(r.error)return no(new Error(r.error));syTok=r.access_token;syExp=Date.now()+(+r.expires_in||3600)*1000;ok(syTok)},
+  error_callback:e=>no(new Error((e&&e.type)||'popup'))});
+  c.requestAccessToken({prompt:interactive?'':'none'})}catch(e){no(e)}})}
+async function syf(url,o){o=o||{};const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+syTok}});
+ if(r.status===401){syTok=null;throw new Error('auth')}if(!r.ok)throw new Error('http'+r.status);return r}
+async function dList(){let out=[],pt='';do{const r=await syf(DR+'?spaces=appDataFolder&pageSize=1000&fields='+encodeURIComponent('nextPageToken,files(id,name,size)')+(pt?'&pageToken='+encodeURIComponent(pt):''));const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out}
+const dGet=id=>syf(DR+'/'+id+'?alt=media');
+async function dPut(name,blob,mime,id){
+ if(id)return syf(UP+'/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':mime},body:blob});
+ const b='cinorbnd'+Math.random().toString(36).slice(2);
+ const body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,parents:['appDataFolder']})+'\r\n--'+b+'\r\nContent-Type: '+mime+'\r\n\r\n',blob,'\r\n--'+b+'--']);
+ return syf(UP+'?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})}
+const dDel=id=>syf(DR+'/'+id,{method:'DELETE'});
+async function reloadSongs(){const ck=cur>=0&&songs[cur]?skey(songs[cur]):null;let all=[];try{all=await tx('readonly',st=>st.getAll())||[]}catch(e){}
+ songs=all;const i=ck?songs.findIndex(s=>skey(s)===ck):-1;
+ if(i>=0){cur=i;renderSongs()}else{cur=-1;if(songs.length)pick(0);else{A.pause();A.removeAttribute('src');A.hidden=true;renderSongs()}}}
+function syUi(msg){const on=syOn()&&!!syTok&&Date.now()<syExp,has=syOn();let cid='';try{cid=localStorage.getItem('cinor-gcid')||''}catch(e){}
+ $('gin').hidden=has&&on;$('gin').textContent=has?'התחבר מחדש':'התחבר עם גוגל';$('gsync').hidden=!has;$('gout').hidden=!has;
+ if(cid&&!$('cid').value)$('cid').value=cid;
+ const m=sm();const t=m.last?new Date(m.last).toLocaleString('he-IL',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'}):'';
+ $('acctstat').textContent=msg||(!cid?'כדי להתחבר צריך קודם את ההגדרה החד־פעמית שלמטה (Client ID).':has?('מחובר'+(syUser?': '+syUser:'')+(t?' · סונכרן לאחרונה '+t:'')):'לא מחובר.');
+ if(!cid)$('gsetup').open=true}
+async function syncNow(inter){
+ if(syBusy)return;syBusy=true;clearTimeout(syTimer);const P=t=>{$('gprog').textContent=t};
+ try{
+  P('מתחבר לגוגל…');await getToken(inter);P('מסנכרן…');
+  if(!syUser){try{syUser=(await(await syf('https://www.googleapis.com/oauth2/v3/userinfo')).json()).email||''}catch(e){}}
+  try{localStorage.setItem('cinor-gon','1')}catch(e){}
+  const m=sm();m.added=m.added||{};m.deleted=m.deleted||{};m.names=m.names||{};
+  let loc=[];try{loc=await tx('readonly',st=>st.getAll())||[]}catch(e){}
+  const now=Date.now(),locBy={};
+  loc.forEach(s=>{const k=skey(s);locBy[k]=s;if(m.added[k]==null)m.added[k]=now;m.names[k]=s.name});
+  const files=await dList(),jf=files.find(f=>f.name==='sync.json');
+  let rem={};if(jf){try{rem=await(await dGet(jf.id)).json()}catch(e){rem={}}}
+  const mx=(a,b)=>{const o={...a};for(const k in b)o[k]=Math.max(o[k]||0,b[k]);return o};
+  const added=mx(m.added,rem.added||{}),deleted=mx(m.deleted,rem.deleted||{}),names={...(rem.names||{}),...m.names};
+  // settings: the newer side wins
+  let settings,settingsAt=m.settingsAt||0;
+  if((rem.settingsAt||0)>settingsAt&&rem.settings){applySet(rem.settings);settings=rem.settings;settingsAt=rem.settingsAt}
+  else{settings=getSet();if(!settingsAt)settingsAt=now}
+  // youtube history: union, newest first
+  const mm=new Map();[...ytH(),...(rem.yt||[])].forEach(v=>{if(!v||!v.id)return;const o=mm.get(v.id);if(!o||(v.ts||0)>(o.ts||0)||(!o.title&&v.title))mm.set(v.id,{...o,...v})});
+  const yt=[...mm.values()].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,8);
+  if(JSON.stringify(yt)!==JSON.stringify(ytH())){try{localStorage.setItem(YK,JSON.stringify(yt))}catch(e){}renderYt()}
+  // songs: union, with delete markers
+  const remBy={};files.forEach(f=>{if(f.name.startsWith('song_')){try{remBy[decodeURIComponent(f.name.slice(5))]=f}catch(e){}}});
+  const all=new Set([...Object.keys(locBy),...Object.keys(remBy)]);let changed=false,n=0;
+  for(const k of all){const isDel=(deleted[k]||0)>(added[k]||0),l=locBy[k],r=remBy[k];
+   if(isDel){if(l){await tx('readwrite',st=>st.delete(l.id));try{localStorage.removeItem(chKey(l));localStorage.removeItem(melKey(l))}catch(e){}changed=true}if(r){try{await dDel(r.id)}catch(e){}}}
+   else if(l&&!r){P('מעלה: '+l.name+' ('+(++n)+')');await dPut('song_'+encodeURIComponent(k),l.blob,l.blob.type||'application/octet-stream')}
+   else if(r&&!l){P('מוריד: '+(names[k]||k)+' ('+(++n)+')');const b=await(await dGet(r.id)).blob();await tx('readwrite',st=>st.add({name:names[k]||k.split('|')[0],blob:b}));changed=true}}
+  const ytAt=Math.max(m.ytAt||0,rem.ytAt||0);
+  const out={v:1,settingsAt,settings,yt,ytAt,deleted,added,names};
+  await dPut('sync.json',new Blob([JSON.stringify(out)],{type:'application/json'}),'application/json',jf&&jf.id);
+  smSave({...m,added,deleted,names,settingsAt,ytAt,last:Date.now()});
+  if(changed)await reloadSongs();
+  P('');syUi()
+ }catch(e){const c=String(e&&e.message||e);P('');
+  syUi(c==='nocid'?'צריך קודם להדביק Client ID (ההגדרה החד־פעמית שלמטה).':
+   c==='offline'||e instanceof TypeError?'אין חיבור לגוגל כרגע. נסה שוב כשיש אינטרנט.':
+   c==='http403'?'גוגל סירבה. בדוק שהפעלת את Google Drive API בפרויקט ושהוספת את ההרשאה drive.appdata.':
+   c==='popup'||c==='popup_failed_to_open'||c==='popup_closed'||c==='auth'||c==='interaction_required'||c==='login_required'||c==='consent_required'?'צריך להתחבר מחדש: לחץ "התחבר מחדש".':
+   c==='access_denied'?'ההתחברות בוטלה.':
+   c==='invalid_client'||c==='idpiframe_initialization_failed'?'ה-Client ID לא תקין, או שהכתובת של האתר לא רשומה אצלו. בדוק את ההגדרה החד־פעמית.':
+   'הסנכרון נכשל ('+c+').')
+ }finally{syBusy=false}}
+$('gin').onclick=()=>syncNow(true);
+$('gsync').onclick=()=>syncNow(true);
+$('gout').onclick=()=>{try{if(syTok&&window.google&&google.accounts)google.accounts.oauth2.revoke(syTok,()=>{})}catch(e){}syTok=null;syUser='';try{localStorage.removeItem('cinor-gon')}catch(e){}$('gprog').textContent='';syUi('התנתקת. השירים וההגדרות נשארו במכשיר הזה ובדרייב.')};
+$('cidsave').onclick=()=>{const v=$('cid').value.trim();if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(v)){syUi('ה-Client ID צריך להיגמר ב-.apps.googleusercontent.com. בדוק שהעתקת את כולו.');return}
+ try{localStorage.setItem('cinor-gcid',v)}catch(e){}syTok=null;syUi('נשמר. עכשיו לחץ "התחבר עם גוגל".')};
+syUi();
+if(syOn())setTimeout(()=>syncNow(false),2500);
 // bottom navigation
-const TABS=['sing','rec','tuner','lab'];
+const TABS=['sing','rec','tuner','lab','acct'];
 function showTab(n){if(!TABS.includes(n))n='sing';if(n!=='tuner'&&tOn)tSet(false);
  TABS.forEach(t=>{$('tab-'+t).hidden=t!==n});document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===n));
  try{localStorage.setItem('cinor-tab',n)}catch(e){}window.scrollTo(0,0)}
