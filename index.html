@@ -165,6 +165,12 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
     <input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=..." aria-label="קישור ליוטיוב">
     <div class="row"><button class="btn pri" id="ytgo">טען סרטון</button><button class="btn" id="ytx">הסר</button></div>
     <div id="ythist"></div>
+    <div style="margin-top:12px"><label for="ytq">חיפוש שיר ביוטיוב</label>
+    <div class="row" style="margin:0"><input type="search" id="ytq" placeholder="שם שיר או זמר" aria-label="חיפוש ביוטיוב" style="flex:1"><button class="btn pri" id="ytsb">חפש</button></div>
+    <div id="ytres"></div>
+    <details id="ytkeybox" style="margin-top:6px"><summary class="sm">מפתח לחיפוש (פעם אחת)</summary>
+     <p class="mute sm">החיפוש בתוך הדף משתמש ב-YouTube Data API של גוגל. ב-Google Cloud Console פתח פרויקט, הפעל "YouTube Data API v3", צור מפתח API והדבק כאן (אפשר להשתמש באותו מפתח של המאמן אם הפעלת בו גם את ה-API הזה). בלי מפתח, "חפש" פותח את החיפוש של יוטיוב בלשונית חדשה ואתה מדביק את הקישור כאן.</p>
+     <input type="password" id="ytkey" placeholder="AIza..." autocomplete="off" aria-label="מפתח YouTube" style="width:100%"></details></div>
     </div>
     <div class="row" id="ytbar" hidden style="margin-top:0"><button class="btn" id="ytchg">החלף סרטון</button><button class="btn" id="ytx2">הסר</button><a class="btn" id="ytopen" target="_blank" rel="noopener" style="display:none;align-items:center;text-decoration:none">פתח בלשונית נפרדת</a></div>
     <div id="ytbox"></div>
@@ -188,7 +194,9 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
   <div class="card">
     <h2>מיקסר</h2>
     <div><label for="vol">הקול שלך באוזניות <span id="vv">300%</span></label>
-    <input type="range" id="vol" min="0" max="1500" value="300">
+    <input type="range" id="vol" min="0" max="4000" value="300">
+    <div class="row" style="margin-top:0"><button class="btn" data-vv="300">רגיל</button><button class="btn" data-vv="800">חזק</button><button class="btn" data-vv="1500">חזק מאוד</button><button class="btn" data-vv="3000">מקסימום</button></div>
+    <p class="mute sm" style="margin:0">אם אתה מנמיך את הטלפון כדי להנמיך את יוטיוב, העלה כאן את הקול שלך. עוצמה גבוהה מאוד עלולה להגביר גם רעש, ואז כדאי להקטין קצת.</p>
     <label class="chk"><input type="checkbox" id="boost" checked> חיזוק אוטומטי של קול חלש (מעלה בעדינות קול שקט ולא מגביר רעש)</label></div>
     <div style="margin-top:12px"><label for="gate">חיתוך רעש ונשימות <span id="gv">כבוי</span></label>
     <input type="range" id="gate" min="0" max="100" value="0">
@@ -204,6 +212,27 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
     <input type="range" id="rev" min="0" max="100" value="25"></div>
     <p class="sm" id="mixyt" hidden style="margin-top:12px;color:#ffb35c">כרגע טעון סרטון יוטיוב. הוא מתנגן אצל יוטיוב, אז "הקול של הזמר" ו"וולים של השיר" לא משפיעים עליו (באייפון אפשר לשנות את עוצמת יוטיוב רק בכפתורי הטלפון). העוצמות האלה עובדות על שירים מהנגן בדף, ושם יש גם גרף של הזמר.</p>
     <button class="btn" id="mixreset" style="width:100%;margin-top:14px">אפס את כל העוצמות לברירת מחדל</button>
+  </div>
+
+  <div class="card" id="aicard">
+    <h2>מאמן AI חי (Gemini של גוגל)</h2>
+    <p class="mute sm">הדף מקשיב לקול שלך, ובכל כמה שניות שולח קטע קצר ל-Gemini, שאומר לך בקצרה מה טוב ומה לשפר. הוא מקבל גם מדידה של הדף (כמה היית מדויק בגובה הצליל, ואם אתה נוטה לגבוה או נמוך), כי זה מדויק יותר ממה ש-AI שומע לבד.</p>
+    <details id="aikeybox"><summary><b>מפתח API (פעם אחת)</b></summary>
+      <ol class="sm" style="margin:8px 0;padding-inline-start:20px">
+        <li>היכנס ל-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--acc)">aistudio.google.com/apikey</a> עם חשבון גוגל.</li>
+        <li>לחץ "Create API key" והעתק את המפתח.</li>
+        <li>הדבק אותו כאן. הוא נשמר רק בדפדפן הזה ונשלח רק לגוגל. יש מכסה חינמית, אבל תלוי בחשבון שלך.</li>
+      </ol>
+      <input type="password" id="aikey" placeholder="AIza..." aria-label="מפתח Gemini" autocomplete="off" style="width:100%">
+      <label for="aimodel" style="margin-top:8px">מודל</label>
+      <input type="text" id="aimodel" value="gemini-2.5-flash" dir="ltr" style="width:100%">
+    </details>
+    <div style="margin-top:10px"><label for="aiint">כל כמה שניות לקבל משוב <span id="aiiv">12</span></label>
+    <input type="range" id="aiint" min="6" max="30" value="12"></div>
+    <label class="chk"><input type="checkbox" id="aispk"> להקריא את המשוב בקול (עברית)</label>
+    <button class="btn pri" id="aigo" style="width:100%;margin-top:10px">התחל מאמן AI</button>
+    <div id="aist" class="mute sm" role="status" style="margin-top:8px"></div>
+    <div id="ailog" style="margin-top:8px"></div>
   </div>
 
   <div class="card player">
@@ -361,14 +390,65 @@ function setBoost(){const b=$('boost').checked;try{localStorage.setItem('cinor-b
  if(mk){mk.gain.value=gate?1:(b?4:1);if(gate)gate.parameters.get('agc').value=b?1:0}}
 function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').value/100;
  $('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';$('tvv').textContent=$('tv').value+'%';
- setBoost();if(dry){dry.gain.value=tOn?0:v;wet.gain.value=tOn?0:v*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
+ setBoost();if(dry){dry.gain.value=tOn?0:v;wet.gain.value=tOn?0:Math.min(v,15)*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
 ['vol','rev','tv'].forEach(i=>$(i).oninput=setMix);
+document.querySelectorAll('[data-vv]').forEach(b=>b.onclick=()=>{$('vol').value=b.dataset.vv;setMix()});
 document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{$('tv').value=b.dataset.tv;setMix()});
 try{if(localStorage.getItem('cinor-boost')==='0')$('boost').checked=false}catch(e){}
 $('boost').onchange=setBoost;
 try{const g=localStorage.getItem('cinor-gate2');if(g!==null)$('gate').value=g}catch(e){}
 $('gate').oninput=setGate;setGate();
 $('mixreset').onclick=()=>{$('gate').value=0;$('boost').checked=true;$('vol').value=300;$('voc').value=100;$('tv').value=100;$('rev').value=25;setMix();setVoc()};
+
+// AI coach: every N seconds the last stretch of the voice (16 kHz WAV) + the page's own pitch measurements go to Gemini (key pasted by the user, sent only to Google)
+const CAP_SRC=`class Cap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}
+ process(i){const x=i[0]&&i[0][0];if(!x)return true;for(let k=0;k<x.length;k++){this.b[this.n++]=x[k];if(this.n===4096){this.port.postMessage(this.b.slice());this.n=0}}return true}}
+registerProcessor('cap',Cap);`;
+let aiOn=false,aiTimer,aiCap,aiMute,aiPcm=[],aiBusy=false,aiSr=48000,aiTips=[],aiSt=null,aiUrl,aiCtx=null;
+const aiReset=()=>{aiSt={fr:0,vo:0,ok:0,sum:0,lo:99,hi:0,h:{}};aiPcm=[]};
+function coachFeed(f){if(!aiOn||!aiSt)return;aiSt.fr++;if(!(f>0))return;const m=69+12*Math.log2(f/440),r=Math.round(m),c=(m-r)*100;aiSt.vo++;aiSt.sum+=c;if(Math.abs(c)<25)aiSt.ok++;if(r<aiSt.lo)aiSt.lo=r;if(r>aiSt.hi)aiSt.hi=r;const n=NAMES[((r%12)+12)%12];aiSt.h[n]=(aiSt.h[n]||0)+1}
+const aiSay=t=>{$('aist').textContent=t};
+function aiLog(t,err){const d=document.createElement('p');d.textContent=t;d.style.cssText='margin:6px 0;padding:10px 12px;border-radius:12px;background:'+(err?'#3a2326':'#1c2330')+';line-height:1.5';const b=$('ailog');b.prepend(d);while(b.children.length>8)b.lastChild.remove()}
+function wavOf(chunks,sr){let n=0;chunks.forEach(c=>n+=c.length);const all=new Float32Array(n);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});
+ const k=Math.max(1,Math.round(sr/16000)),m=Math.floor(n/k),out=new Float32Array(m);let pk=1e-4;
+ for(let i=0;i<m;i++){let a=0;for(let j=0;j<k;j++)a+=all[i*k+j];out[i]=a/k;const v=Math.abs(out[i]);if(v>pk)pk=v}
+ const g=Math.min(30,.9/pk),rate=Math.round(sr/k),u=new Uint8Array(44+m*2),dv=new DataView(u.buffer),w=(p,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(p+i,t.charCodeAt(i))};
+ w(0,'RIFF');dv.setUint32(4,36+m*2,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,rate,true);dv.setUint32(28,rate*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,m*2,true);
+ for(let i=0;i<m;i++)dv.setInt16(44+i*2,Math.max(-1,Math.min(1,out[i]*g))*32767,true);
+ let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return{b64:btoa(s),sec:m/rate}}
+async function aiTick(){if(!aiOn||aiBusy)return;const st=aiSt,pcm=aiPcm;aiReset();
+ if(!st||st.fr<30||st.vo<st.fr*.15||!pcm.length){aiSay('לא שמעתי שירה בקטע האחרון. ממשיך להקשיב...');return}
+ aiBusy=true;aiSay('Gemini מקשיב לקטע האחרון...');
+ try{const {b64,sec}=wavOf(pcm,aiSr),avg=st.sum/st.vo,top=Object.entries(st.h).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>e[0]).join(', ');
+  const stats=`מדידה אוטומטית של הדף על ${Math.round(sec)} שניות: ${Math.round(st.vo/st.fr*100)}% מהזמן היה קול. ${Math.round(st.ok/st.vo*100)}% מהצלילים היו בתוך רבע טון מהתו הקרוב. נטייה ממוצעת: ${Math.abs(avg)<8?'מאוזן':avg>0?'גבוה בערך '+Math.round(avg)+' סנטים':'נמוך בערך '+Math.round(-avg)+' סנטים'}. טווח: ${NAMES[((st.lo%12)+12)%12]}${Math.floor(st.lo/12-1)} עד ${NAMES[((st.hi%12)+12)%12]}${Math.floor(st.hi/12-1)}. תווים נפוצים: ${top}.`+(aiTips.length?` כבר אמרת לו: ${aiTips.slice(-2).join(' | ')} (אל תחזור על זה, אלא אם עדיין נכון).`:'');
+  const model=($('aimodel').value.trim()||'gemini-2.5-flash').replace(/^models\//,'');
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':$('aikey').value.trim()},
+   body:JSON.stringify({systemInstruction:{parts:[{text:'אתה מאמן שירה חם וענייני שמקשיב לזמר בזמן אמת באוזניות. עונה בעברית, 2 עד 3 משפטים קצרים בלבד, בלי כותרות ובלי רשימות. התחל במשהו טוב ואמיתי, ואז תן הנחיה אחת או שתיים ברורות ומעשיות לשיפור (גובה הצליל, קצב, נשימה, פתיחת הפה, ביטוי, יציבות). אל תמציא דברים שלא שמעת. הקלטה עם רעש ברקע או קול חלש: אמור זאת.'}]},
+    contents:[{role:'user',parts:[{text:stats},{inline_data:{mime_type:'audio/wav',data:b64}}]}],generationConfig:{temperature:.6}})});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}
+   const msg=r.status===400&&/API key/i.test(m)||r.status===403?'המפתח לא התקבל. בדוק שהעתקת אותו נכון.':r.status===429?'עברת את המכסה של המפתח. נסה להגדיל את הזמן בין המשובים.':r.status===404?'המודל הזה לא קיים. נסה gemini-2.5-flash במקום.':'שגיאה מגוגל ('+r.status+'): '+m.slice(0,160);
+   aiLog(msg,true);aiSay(msg);if(r.status===403||r.status===404||(r.status===400&&/API key/i.test(m)))coachStop();return}
+  const j=await r.json(),t=((j.candidates||[])[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('').trim();
+  if(!t){aiSay('לא התקבלה תשובה (ייתכן שהקטע נחסם). ממשיך להקשיב...');return}
+  aiTips.push(t);if(aiTips.length>4)aiTips.shift();aiLog(t);aiSay('מקשיב...');
+  if($('aispk').checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';speechSynthesis.speak(u)}
+ }catch(e){aiLog('אין חיבור לגוגל או שהדף לא הצליח לשלוח. בדוק רשת.',true);aiSay('שגיאת רשת.')}
+ finally{aiBusy=false}}
+async function coachStart(){
+ if(!$('aikey').value.trim()){$('aikeybox').open=true;aiSay('הדבק קודם מפתח API של Gemini (ההוראות בתיבה).');$('aikey').focus();return}
+ if(!on||!ctx){aiSay('לחץ קודם "התחל" למעלה כדי שהמיקרופון יעבוד, ואז התחל את המאמן.');return}
+ try{localStorage.setItem('cinor-gkey',$('aikey').value.trim());localStorage.setItem('cinor-gmodel',$('aimodel').value.trim());localStorage.setItem('cinor-gint',$('aiint').value)}catch(e){}
+ if(!ctx.audioWorklet){aiSay('הדפדפן הזה לא תומך בהקלטת הקול למאמן. נסה כרום או ספארי עדכני.');return}
+ try{aiUrl=aiUrl||URL.createObjectURL(new Blob([CAP_SRC],{type:'application/javascript'}));await ctx.audioWorklet.addModule(aiUrl)}catch(e){aiSay('לא הצלחתי להפעיל את הקלטת הקול למאמן.');return}
+ aiCtx=ctx;aiSr=ctx.sampleRate;aiCap=new AudioWorkletNode(ctx,'cap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});aiMute=ctx.createGain();aiMute.gain.value=0;
+ mono.connect(aiCap);aiCap.connect(aiMute);aiMute.connect(ctx.destination);aiCap.port.onmessage=e=>{if(aiOn)aiPcm.push(e.data)};
+ aiReset();aiOn=true;$('aigo').textContent='עצור מאמן AI';$('aigo').classList.add('on');aiSay('מקשיב... המשוב הראשון יגיע בעוד כמה שניות. שר!');
+ aiTimer=setInterval(aiTick,Math.max(6,+$('aiint').value)*1000)}
+function coachStop(){aiOn=false;clearInterval(aiTimer);try{aiCap.disconnect();aiMute.disconnect()}catch(e){}aiCap=null;aiPcm=[];try{speechSynthesis.cancel()}catch(e){}
+ $('aigo').textContent='התחל מאמן AI';$('aigo').classList.remove('on');if($('aist').textContent.startsWith('מקשיב')||$('aist').textContent.startsWith('Gemini'))aiSay('המאמן עצר.')}
+$('aigo').onclick=()=>aiOn?coachStop():coachStart();
+$('aiint').oninput=()=>{$('aiiv').textContent=$('aiint').value;if(aiOn){clearInterval(aiTimer);aiTimer=setInterval(aiTick,+$('aiint').value*1000)}};
+try{const k=localStorage.getItem('cinor-gkey');if(k)$('aikey').value=k;else $('aikeybox').open=true;const m=localStorage.getItem('cinor-gmodel');if(m)$('aimodel').value=m;const iv=localStorage.getItem('cinor-gint');if(iv){$('aiint').value=iv;$('aiiv').textContent=iv}}catch(e){}
 
 function pitch(b,sr,gate=0.015,sub=false){
  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<gate)return -1;
@@ -387,7 +467,7 @@ function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0
  if(f>0){const m=69+12*Math.log2(f/440),r=Math.round(m),cents=(m-r)*100;N.textContent=NAMES[((r%12)+12)%12]+Math.floor(r/12-1);N.classList.add('hit');H.textContent=f.toFixed(1)+' Hz   '+(cents>=0?'+':'')+cents.toFixed(0)+' cents';
   nd.style.left=(50+cents)+'%';nd.style.background=Math.abs(cents)<15?'var(--ok)':'var(--acc)';sungPc=((r%12)+12)%12}
  else{N.classList.remove('hit');nd.style.background='var(--mute)';sungPc=-1}
- chFit();if(tOn)tTick(f);gAdd(f);if(++gTick%2===0)gDraw();
+ chFit();if(tOn)tTick(f);gAdd(f);coachFeed(f);if(++gTick%2===0)gDraw();
  raf=requestAnimationFrame(loop)}
 
 async function start(){
@@ -410,7 +490,7 @@ async function start(){
    'לא הצלחתי להפעיל את המיקרופון. בדוק שהאוזניות מחוברות ושאף אפליקציה אחרת לא משתמשת בו.';
   $('st').textContent=m}}
 
-function stop(){if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
+function stop(){if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
  try{src.disconnect();sp.disconnect()}catch(e){}try{stream.getTracks().forEach(t=>t.stop())}catch(e){}
  $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%';$('lvb').style.width='0';sungPc=-1;chFit()}
 $('go').onclick=()=>on?stop():start();
@@ -436,6 +516,19 @@ function loadYt(id){const b=$('ytbox');
  $('ytmsg').textContent=on?'לחץ נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.':'לחץ "התחל" למעלה ואז נגן בסרטון. אם הוא לא נטען, ייתכן שבעל הסרטון חסם הטמעה.'}
 const ytReset=()=>{$('ytbox').textContent='';$('yt').value='';$('ytctl').hidden=false;$('ytbar').hidden=true;$('chyt').hidden=true;$('mixyt').hidden=true};
 $('ytx').onclick=ytReset;$('ytx2').onclick=ytReset;
+// song search on YouTube (YouTube Data API, user's own key); without a key it opens YouTube's own search
+async function ytSearch(){const q=$('ytq').value.trim();if(!q)return;const key=$('ytkey').value.trim()||$('aikey').value.trim(),box=$('ytres');box.textContent='';
+ if(!key){window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener');$('ytmsg').textContent='נפתח החיפוש של יוטיוב בלשונית חדשה. העתק את הקישור של השיר, חזור לכאן והדבק אותו. כדי לחפש בתוך הדף הוסף מפתח (למטה).';return}
+ box.textContent='מחפש...';
+ try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(key));
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}box.textContent=r.status===403?'המפתח לא מורשה לחיפוש ביוטיוב (צריך להפעיל YouTube Data API v3, או שהמכסה נגמרה). '+m.slice(0,120):'שגיאה בחיפוש ('+r.status+'). '+m.slice(0,120);$('ytkeybox').open=true;return}
+  const j=await r.json();box.textContent='';box.className='yth';
+  (j.items||[]).forEach(it=>{const id=it.id&&it.id.videoId;if(!id)return;const t=document.createElement('textarea');t.innerHTML=it.snippet.title;const b=document.createElement('button');b.append(t.value);const l=document.createElement('small');l.textContent=it.snippet.channelTitle;b.appendChild(l);b.onclick=()=>{$('yt').value='https://youtu.be/'+id;loadYt(id)};box.appendChild(b)});
+  if(!box.children.length)box.textContent='לא נמצאו תוצאות.'}catch(e){box.textContent='אין חיבור לחיפוש. בדוק רשת.'}}
+$('ytsb').onclick=ytSearch;$('ytq').onkeydown=e=>{if(e.key==='Enter')ytSearch()};
+$('ytkey').onchange=()=>{try{localStorage.setItem('cinor-ytkey',$('ytkey').value.trim())}catch(e){}};
+try{const k=localStorage.getItem('cinor-ytkey');if(k)$('ytkey').value=k}catch(e){}
+
 $('ytchg').onclick=()=>{$('ytctl').hidden=false;$('ytbar').hidden=true;$('yt').focus()};
 $('yt').onkeydown=e=>{if(e.key==='Enter')$('ytgo').click()};
 
