@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>כינור ונבל</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14151a">
@@ -20,7 +20,7 @@
    LAYOUT: one column of cards: start, live note, mixer, sing-along, record, reference notes */
 :root{color-scheme:dark;--bg:#14151a;--card:#1e2028;--ink:#f1f2f6;--mute:#a4a9b8;--acc:#e8334e;--ok:#2fbf7a;--line:#2d3039}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+body{margin:0;padding-top:env(safe-area-inset-top);-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
 main{max-width:560px;margin:0 auto;padding:clamp(20px,5vw,40px) 16px 48px}
 h1{font-size:clamp(30px,7vw,40px);line-height:1.05;margin:0 0 6px}
 h2{font-size:19px;margin:0 0 6px}
@@ -481,7 +481,7 @@ async function start(){
   src=ctx.createMediaStreamSource(stream);sp=ctx.createChannelSplitter(2);
   src.connect(sp);sp.connect(mono,0);sp.connect(mono,1);
   on=true;$('go').textContent='עצור';$('go').classList.add('on');
-  $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';loop();
+  $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';loop();bgOn();
   const est=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
   $('lat').textContent=est?`עיכוב משוער של המכשיר: ${est} אלפיות שנייה. `+(est<=50?'זה נוח לשירה.':est<=100?'מורגש קצת, אבל אפשר לשיר.':'גבוה מדי לשירה. נסה אוזניות עם חוט.'):'';
  }catch(e){
@@ -490,10 +490,33 @@ async function start(){
    'לא הצלחתי להפעיל את המיקרופון. בדוק שהאוזניות מחוברות ושאף אפליקציה אחרת לא משתמשת בו.';
   $('st').textContent=m}}
 
-function stop(){if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
+function stop(){bgOff();if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
  try{src.disconnect();sp.disconnect()}catch(e){}try{stream.getTracks().forEach(t=>t.stop())}catch(e){}
  $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%';$('lvb').style.width='0';sungPc=-1;chFit()}
 $('go').onclick=()=>on?stop():start();
+
+// Keep running when the phone locks or the app is left (iPhone / installed app).
+// A silent looping <audio> + Media Session makes iOS treat the page as a media player (lock-screen controls, audio keeps going);
+// a screen wake lock keeps the screen on while singing. iOS still decides the final word: if it stops the mic, we reconnect on return.
+let bgAud,wl;
+function bgOn(){
+ try{if(!bgAud){const n=800,b=new DataView(new ArrayBuffer(44+n));const w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);
+  bgAud=document.createElement('audio');bgAud.loop=true;bgAud.setAttribute('playsinline','');bgAud.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+  bgAud.play().catch(()=>{})}catch(e){}
+ try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'שירה פעילה',artist:'כינור ונבל',artwork:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
+  navigator.mediaSession.playbackState='playing';
+  navigator.mediaSession.setActionHandler('pause',()=>{if(on)stop()});navigator.mediaSession.setActionHandler('stop',()=>{if(on)stop()});
+  navigator.mediaSession.setActionHandler('play',()=>{if(!on)start()})}}catch(e){}
+ try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{if(wl===l)wl=null})}).catch(()=>{})}catch(e){}}
+function bgOff(){try{bgAud&&bgAud.pause()}catch(e){}try{if('mediaSession'in navigator)navigator.mediaSession.playbackState='paused'}catch(e){}try{wl&&wl.release();wl=null}catch(e){}}
+async function bgBack(){if(!on||document.hidden)return;
+ try{if(!wl&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{})}catch(e){}
+ try{bgAud&&bgAud.paused&&bgAud.play().catch(()=>{})}catch(e){}
+ const dead=!stream||stream.getAudioTracks().every(t=>t.readyState!=='live');
+ if(dead){stop();$('st').textContent='המיקרופון נעצר ברקע על ידי המכשיר. מתחבר מחדש...';start();return}
+ try{if(ctx&&ctx.state!=='running')await ctx.resume()}catch(e){}}
+document.addEventListener('visibilitychange',bgBack);window.addEventListener('pageshow',bgBack);
 
 // YouTube
 function ytId(u){u=u.trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
