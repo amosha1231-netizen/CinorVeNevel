@@ -1,6 +1,6 @@
 // Offline shell for the app. Same-origin files: network first (so updates arrive as soon as there is a connection),
 // cache as the fallback when offline. Other origins (YouTube, Google) are never touched.
-const CACHE='cinor-shell-v2';
+const CACHE='cinor-shell-v1';
 const SHELL=['./','./index.html','./lab.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

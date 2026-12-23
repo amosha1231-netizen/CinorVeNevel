@@ -134,6 +134,7 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
       <li><b>חבר אוזניות לפני שלוחצים על התחל.</b> בלי אוזניות יהיה צפצוף חזק (פידבק).</li>
       <li><b>אוזניות עם חוט הן הכי טובות.</b> באוזניות בלוטות' יש עיכוב של בערך 150 עד 300 אלפיות השנייה, ואז זה כמו הד שמבלבל בשירה.</li>
       <li>הנמך את עוצמת האוזניות בהתחלה.</li>
+      <li>האפליקציה מונעת מהמסך להיכבות כל עוד היא פעילה. אם יוצאים מהדף, האייפון יכול לעצור את המיקרופון (הוא יופעל מחדש כשחוזרים). כדי שזה יעבוד הכי טוב, השאר את הדף פתוח על המסך.</li>
     </ul>
   </details>
 
@@ -449,6 +450,22 @@ function coachStop(){aiOn=false;clearInterval(aiTimer);try{aiCap.disconnect();ai
 $('aigo').onclick=()=>aiOn?coachStop():coachStart();
 $('aiint').oninput=()=>{$('aiiv').textContent=$('aiint').value;if(aiOn){clearInterval(aiTimer);aiTimer=setInterval(aiTick,+$('aiint').value*1000)}};
 try{const k=localStorage.getItem('cinor-gkey');if(k)$('aikey').value=k;else $('aikeybox').open=true;const m=localStorage.getItem('cinor-gmodel');if(m)$('aimodel').value=m;const iv=localStorage.getItem('cinor-gint');if(iv){$('aiint').value=iv;$('aiiv').textContent=iv}}catch(e){}
+// Background / lock-screen survival (best effort; iOS may still pause the mic when you leave the page):
+// keep the screen awake while singing, keep the audio session alive with a silent looping element + Media Session,
+// and on return restart whatever iOS paused.
+let wl=null,keepEl=null;
+async function keepAwake(){try{if(navigator.wakeLock&&!wl&&on){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+function keepAlive(){try{if(!keepEl){const n=44+2*8000,u=new Uint8Array(n),dv=new DataView(u.buffer),w=(p,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(p+i,t.charCodeAt(i))};
+  w(0,'RIFF');dv.setUint32(4,n-8,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,16000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,16000,true);
+  keepEl=new Audio(URL.createObjectURL(new Blob([u],{type:'audio/wav'})));keepEl.loop=true;keepEl.volume=.01}
+ keepEl.play().catch(()=>{})}catch(e){}
+ try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'שמע את עצמך שר',artist:'הקול שלך פעיל'});
+  navigator.mediaSession.setActionHandler('pause',()=>{if(on)stop()});navigator.mediaSession.setActionHandler('play',null)}}catch(e){}}
+async function wakeBack(){if(!on||document.hidden)return;keepAwake();try{await ctx.resume()}catch(e){}
+ const tr=stream&&stream.getAudioTracks()[0];if(tr&&(tr.readyState==='ended'||tr.muted)){$('st').textContent='iOS עצר את המיקרופון כשיצאת מהדף. מפעיל מחדש...';stop();start()}
+ if(keepEl)keepEl.play().catch(()=>{});if(A&&A.src&&!A.paused&&A.ended===false)A.play().catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeBack();else if(on){keepAlive()}});
+window.addEventListener('pageshow',wakeBack);
 
 function pitch(b,sr,gate=0.015,sub=false){
  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<gate)return -1;
@@ -480,8 +497,8 @@ async function start(){
   await ctx.resume();
   src=ctx.createMediaStreamSource(stream);sp=ctx.createChannelSplitter(2);
   src.connect(sp);sp.connect(mono,0);sp.connect(mono,1);
-  on=true;$('go').textContent='עצור';$('go').classList.add('on');
-  $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';loop();bgOn();
+  on=true;keepAlive();keepAwake();$('go').textContent='עצור';$('go').classList.add('on');
+  $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';loop();
   const est=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
   $('lat').textContent=est?`עיכוב משוער של המכשיר: ${est} אלפיות שנייה. `+(est<=50?'זה נוח לשירה.':est<=100?'מורגש קצת, אבל אפשר לשיר.':'גבוה מדי לשירה. נסה אוזניות עם חוט.'):'';
  }catch(e){
@@ -490,33 +507,10 @@ async function start(){
    'לא הצלחתי להפעיל את המיקרופון. בדוק שהאוזניות מחוברות ושאף אפליקציה אחרת לא משתמשת בו.';
   $('st').textContent=m}}
 
-function stop(){bgOff();if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
+function stop(){if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
  try{src.disconnect();sp.disconnect()}catch(e){}try{stream.getTracks().forEach(t=>t.stop())}catch(e){}
  $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%';$('lvb').style.width='0';sungPc=-1;chFit()}
 $('go').onclick=()=>on?stop():start();
-
-// Keep running when the phone locks or the app is left (iPhone / installed app).
-// A silent looping <audio> + Media Session makes iOS treat the page as a media player (lock-screen controls, audio keeps going);
-// a screen wake lock keeps the screen on while singing. iOS still decides the final word: if it stops the mic, we reconnect on return.
-let bgAud,wl;
-function bgOn(){
- try{if(!bgAud){const n=800,b=new DataView(new ArrayBuffer(44+n));const w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};
-  w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);
-  bgAud=document.createElement('audio');bgAud.loop=true;bgAud.setAttribute('playsinline','');bgAud.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-  bgAud.play().catch(()=>{})}catch(e){}
- try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'שירה פעילה',artist:'כינור ונבל',artwork:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
-  navigator.mediaSession.playbackState='playing';
-  navigator.mediaSession.setActionHandler('pause',()=>{if(on)stop()});navigator.mediaSession.setActionHandler('stop',()=>{if(on)stop()});
-  navigator.mediaSession.setActionHandler('play',()=>{if(!on)start()})}}catch(e){}
- try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{if(wl===l)wl=null})}).catch(()=>{})}catch(e){}}
-function bgOff(){try{bgAud&&bgAud.pause()}catch(e){}try{if('mediaSession'in navigator)navigator.mediaSession.playbackState='paused'}catch(e){}try{wl&&wl.release();wl=null}catch(e){}}
-async function bgBack(){if(!on||document.hidden)return;
- try{if(!wl&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{})}catch(e){}
- try{bgAud&&bgAud.paused&&bgAud.play().catch(()=>{})}catch(e){}
- const dead=!stream||stream.getAudioTracks().every(t=>t.readyState!=='live');
- if(dead){stop();$('st').textContent='המיקרופון נעצר ברקע על ידי המכשיר. מתחבר מחדש...';start();return}
- try{if(ctx&&ctx.state!=='running')await ctx.resume()}catch(e){}}
-document.addEventListener('visibilitychange',bgBack);window.addEventListener('pageshow',bgBack);
 
 // YouTube
 function ytId(u){u=u.trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
