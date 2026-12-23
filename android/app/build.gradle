@@ -8,8 +8,10 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // The build server passes -PversionCode=<number that goes up with each build>; Google Play rejects a repeated number.
-        versionCode (project.findProperty("versionCode") ?: "1").toInteger()
-        versionName (project.findProperty("versionName") ?: "1.0")
+        def vc = project.hasProperty("versionCode") ? project.property("versionCode").toString().toInteger() : 1
+        def vn = project.hasProperty("versionName") ? project.property("versionName").toString() : "1.0"
+        versionCode = vc
+        versionName = vn
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
