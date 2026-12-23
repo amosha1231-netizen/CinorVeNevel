@@ -1,0 +1,9 @@
+{
+  "appId": "com.cinorvenevel.app",
+  "appName": "כינור ונבל",
+  "webDir": "www",
+  "backgroundColor": "#14151a",
+  "server": { "androidScheme": "https", "iosScheme": "capacitor" },
+  "ios": { "contentInset": "never", "backgroundColor": "#14151a" },
+  "android": { "backgroundColor": "#14151a", "allowMixedContent": false }
+}
