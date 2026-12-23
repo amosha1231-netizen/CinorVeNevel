@@ -1,0 +1,52 @@
+name: Android (APK / AAB)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx cap sync android
+
+      # Always: debug APK you can install on any Android phone for testing.
+      - name: Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug -PversionCode=${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinor-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      # Only when the upload-key secrets exist (see APP_STORE_SETUP.md): signed AAB for Google Play.
+      - name: Check for signing secrets
+        id: sign
+        env: { KS: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' }
+        run: echo "have=$([ -n "$KS" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - name: Decode keystore
+        if: steps.sign.outputs.have == 'yes'
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+      - name: Release AAB
+        if: steps.sign.outputs.have == 'yes'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/upload.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease -PversionCode=${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.have == 'yes'
+        with:
+          name: cinor-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab

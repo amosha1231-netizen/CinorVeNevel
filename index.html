@@ -487,6 +487,9 @@ function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0
  chFit();if(tOn)tTick(f);gAdd(f);coachFeed(f);if(++gTick%2===0)gDraw();
  raf=requestAnimationFrame(loop)}
 
+// Inside the Android/iOS app (Capacitor): a foreground service keeps the microphone alive when the app is in the background.
+// In a normal browser the plugin doesn't exist and this does nothing.
+async function nativeBg(v){try{const p=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.BackgroundAudio;if(!p)return;if(v){await p.askNotifications().catch(()=>{});await p.start()}else await p.stop()}catch(e){}}
 async function start(){
  $('st').textContent='מבקש גישה למיקרופון...';
  try{
@@ -497,7 +500,7 @@ async function start(){
   await ctx.resume();
   src=ctx.createMediaStreamSource(stream);sp=ctx.createChannelSplitter(2);
   src.connect(sp);sp.connect(mono,0);sp.connect(mono,1);
-  on=true;keepAlive();keepAwake();$('go').textContent='עצור';$('go').classList.add('on');
+  on=true;nativeBg(true);keepAlive();keepAwake();$('go').textContent='עצור';$('go').classList.add('on');
   $('st').textContent='פעיל ('+ctx.state+'). אם הפס "המיקרופון קולט" זז כשאתה שר אבל אתה לא שומע, לחץ על "בדיקת צליל".';loop();
   const est=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
   $('lat').textContent=est?`עיכוב משוער של המכשיר: ${est} אלפיות שנייה. `+(est<=50?'זה נוח לשירה.':est<=100?'מורגש קצת, אבל אפשר לשיר.':'גבוה מדי לשירה. נסה אוזניות עם חוט.'):'';
@@ -507,7 +510,7 @@ async function start(){
    'לא הצלחתי להפעיל את המיקרופון. בדוק שהאוזניות מחוברות ושאף אפליקציה אחרת לא משתמשת בו.';
   $('st').textContent=m}}
 
-function stop(){if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
+function stop(){nativeBg(false);if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
  try{src.disconnect();sp.disconnect()}catch(e){}try{stream.getTracks().forEach(t=>t.stop())}catch(e){}
  $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%';$('lvb').style.width='0';sungPc=-1;chFit()}
 $('go').onclick=()=>on?stop():start();
