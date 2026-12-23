@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx cap sync ios
+      - run: npm run sync
 
       # Always: compile for the simulator without signing. Proves the project builds; needs no Apple account.
       - name: Build for simulator (no signing)
