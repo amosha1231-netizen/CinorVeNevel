@@ -150,6 +150,14 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
     <p class="mute sm" style="margin:8px 0 0">המחט בודקת כמה אתה קרוב לתו הקרוב אליך (חצי טון = 100 סנטים). היא לא משווה לגיטרה ולא לזמר. ההשוואה לזמר בגרף שמתחת.</p>
   </div>
 
+  <div class="card" id="keycard">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>🎼 באיזה סולם אתה שר</b><button class="btn" id="keyrst" style="padding:4px 10px">אפס</button></div>
+    <div id="keyname" style="font-size:28px;font-weight:700;margin:8px 0 2px">—</div>
+    <div class="meter" style="height:8px"><div id="keyconf" style="height:100%;width:0;background:var(--ok);border-radius:4px"></div></div>
+    <p class="mute sm" id="keyinfo" style="margin:6px 0 0">שר כמה שניות והסולם המשוער יופיע. התווים נשקלים לפי משך, ורק ה-20 שניות האחרונות נספרות.</p>
+    <div id="keybars" style="display:flex;gap:2px;align-items:flex-end;height:36px;margin-top:8px"></div>
+  </div>
+
   <div class="card" id="gcard">
     <h2>הקול שלך מול הזמר</h2>
     <div style="position:relative"><canvas id="gcv" style="width:100%;height:200px;display:block;border-radius:12px;background:#15161c" aria-label="גרף גובה צליל"></canvas><div id="gstate" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:16px;font-weight:600;line-height:1.4;pointer-events:none;border-radius:12px;background:#15161ccc"></div></div>
@@ -484,8 +492,33 @@ function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0
  if(f>0){const m=69+12*Math.log2(f/440),r=Math.round(m),cents=(m-r)*100;N.textContent=NAMES[((r%12)+12)%12]+Math.floor(r/12-1);N.classList.add('hit');H.textContent=f.toFixed(1)+' Hz   '+(cents>=0?'+':'')+cents.toFixed(0)+' cents';
   nd.style.left=(50+cents)+'%';nd.style.background=Math.abs(cents)<15?'var(--ok)':'var(--acc)';sungPc=((r%12)+12)%12}
  else{N.classList.remove('hit');nd.style.background='var(--mute)';sungPc=-1}
- chFit();if(tOn)tTick(f);gAdd(f);coachFeed(f);if(++gTick%2===0)gDraw();
+ chFit();keyFeed();if(tOn)tTick(f);gAdd(f);coachFeed(f);if(++gTick%2===0)gDraw();
  raf=requestAnimationFrame(loop)}
+
+// ---- key detection (Krumhansl-Schmuckler on a decaying pitch-class histogram, ~20 s window)
+const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const keyH=new Array(12).fill(0);let keyT=0,keyLast=0,keyShown=0;
+function kCorr(h,p,r){let mh=0,mp=0;for(let i=0;i<12;i++){mh+=h[i];mp+=p[i]}mh/=12;mp/=12;let a=0,b=0,c=0;for(let i=0;i<12;i++){const x=h[(i+r)%12]-mh,y=p[i]-mp;a+=x*y;b+=x*x;c+=y*y}return b&&c?a/Math.sqrt(b*c):0}
+function keyFeed(){const t=performance.now(),dt=Math.min(0.1,(t-(keyLast||t))/1000);keyLast=t;
+ const dec=Math.exp(-dt/20);for(let i=0;i<12;i++)keyH[i]*=dec;keyT*=dec;
+ if(sungPc>=0){keyH[sungPc]+=dt;keyT+=dt}
+ if(t-keyShown>500){keyShown=t;keyDraw()}}
+function keyDraw(){const nm=$('keyname'),inf=$('keyinfo'),cf=$('keyconf'),bars=$('keybars');if(!nm)return;
+ const mx=Math.max(...keyH,0.001);
+ if(bars.children.length!==12)bars.innerHTML=NAMES.map(n=>'<div style="flex:1;text-align:center;font-size:10px"><div class="kb" style="background:var(--acc);height:0;border-radius:2px"></div>'+n+'</div>').join('');
+ [...bars.children].forEach((c,i)=>{c.firstChild.style.height=Math.round(keyH[i]/mx*24)+'px'});
+ if(keyT<3){nm.textContent='—';cf.style.width='0';inf.textContent=keyT<0.3?'שר כמה שניות והסולם המשוער יופיע. התווים נשקלים לפי משך, ורק ה-20 שניות האחרונות נספרות.':'אוסף תווים... ('+keyT.toFixed(1)+' מתוך 3 שניות)';return}
+ const sc=[];for(let r=0;r<12;r++){sc.push({r,m:0,v:kCorr(keyH,KMAJ,r)});sc.push({r,m:1,v:kCorr(keyH,KMIN,r)})}
+ sc.sort((a,b)=>b.v-a.v);const a=sc[0],b=sc[1],gap=a.v-b.v;
+ // the relative major/minor shares the same notes, so it is the "close call" most of the time; compare against the best key that is NOT that relative
+ const rel=a.m?{r:(a.r+3)%12,m:0}:{r:(a.r+9)%12,m:1};
+ const other=sc.find(x=>x!==a&&!(x.r===rel.r&&x.m===rel.m));const relv=sc.find(x=>x.r===rel.r&&x.m===rel.m).v;
+ const conf=Math.max(0,Math.min(1,((a.v-other.v)/0.12)*0.6+0.4*Math.min(1,keyT/10)))*(a.v>0.5?1:a.v/0.5);
+ const nn=x=>NAMES[x.r]+(x.m?' מינור':' מז\'ור');
+ nm.textContent=nn(a);cf.style.width=Math.round(conf*100)+'%';
+ const lvl=conf>0.7?'ביטחון גבוה':conf>0.4?'ביטחון בינוני':'ביטחון נמוך';
+ inf.textContent=lvl+' ('+Math.round(conf*100)+'%). '+(relv>a.v-0.05?'קרוב מאוד גם ל'+nn(rel)+' (אותם תווים). ':'')+'תווים נספרים: '+keyT.toFixed(0)+' שנ\'.'}
+$('keyrst').onclick=()=>{keyH.fill(0);keyT=0;keyDraw()};
 
 async function start(){
  $('st').textContent='מבקש גישה למיקרופון...';
