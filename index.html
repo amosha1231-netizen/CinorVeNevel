@@ -148,6 +148,12 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
     <div class="meter"><div id="needle"></div></div>
     <div class="scale"><span>נמוך</span><span>מדויק</span><span>גבוה</span></div>
     <p class="mute sm" style="margin:8px 0 0">המחט בודקת כמה אתה קרוב לתו הקרוב אליך (חצי טון = 100 סנטים). היא לא משווה לגיטרה ולא לזמר. ההשוואה לזמר בגרף שמתחת.</p>
+      <div id="mcw" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+      <div class="sm" style="font-weight:600;margin-bottom:6px">בדיקת תו מול אקורד</div>
+      <div class="row" style="gap:8px;margin:0 0 6px"><select id="mcr" aria-label="שורש האקורד"></select><select id="mct" aria-label="סוג האקורד"></select></div>
+      <div id="mctones" class="sm mute"></div>
+      <div id="mcfit" style="min-height:30px;margin-top:6px;font-size:18px;font-weight:700"></div>
+    </div>
   </div>
 
   <div class="card" id="gcard">
@@ -484,7 +490,7 @@ function loop(){if(!on)return;an.getFloatTimeDomainData(buf);let q=0;for(let i=0
  if(f>0){const m=69+12*Math.log2(f/440),r=Math.round(m),cents=(m-r)*100;N.textContent=NAMES[((r%12)+12)%12]+Math.floor(r/12-1);N.classList.add('hit');H.textContent=f.toFixed(1)+' Hz   '+(cents>=0?'+':'')+cents.toFixed(0)+' cents';
   nd.style.left=(50+cents)+'%';nd.style.background=Math.abs(cents)<15?'var(--ok)':'var(--acc)';sungPc=((r%12)+12)%12}
  else{N.classList.remove('hit');nd.style.background='var(--mute)';sungPc=-1}
- chFit();if(tOn)tTick(f);gAdd(f);coachFeed(f);if(++gTick%2===0)gDraw();
+ chFit();mcFit();if(tOn)tTick(f);gAdd(f);coachFeed(f);if(++gTick%2===0)gDraw();
  raf=requestAnimationFrame(loop)}
 
 async function start(){
@@ -509,7 +515,7 @@ async function start(){
 
 function stop(){if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
  try{src.disconnect();sp.disconnect()}catch(e){}try{stream.getTracks().forEach(t=>t.stop())}catch(e){}
- $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%';$('lvb').style.width='0';sungPc=-1;chFit()}
+ $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%';$('lvb').style.width='0';sungPc=-1;chFit();mcFit()}
 $('go').onclick=()=>on?stop():start();
 
 // YouTube
@@ -807,6 +813,23 @@ function chFit(){const pc=on?sungPc:-1,tn=chTones(curCh);let txt='',cl='';
  if(tn.length&&pc>=0){if(tn.includes(pc)){txt='התו שאתה שר ('+NAMES[pc]+') נמצא באקורד ✓';cl='y'}else{txt='התו שאתה שר ('+NAMES[pc]+') לא באקורד. אם זה נשמע לא טוב, נסה '+tn.map(p=>NAMES[p]).join(' / ');cl='n'}}
  const key=txt+cl+pc+'/'+curCh;if(key===lastFit)return;lastFit=key;$('chfit').textContent=txt;$('chfit').className='sm '+cl;
  KB.forEach(k=>k.classList.remove('me'));if(pc>=0){const ab=chAbs(curCh),hit=ab.find(m=>m%12===pc);KB[hit!=null?hit:(ab.length&&pc<ab[0]?pc+12:pc)].classList.add('me')}}
+// manual chord check: pick root + type, the needle area shows if the sung note is in the chord
+const MCT=[['',[0,4,7],'מז\'ור'],['m',[0,3,7],'מינור'],['7',[0,4,7,10],'דומיננטה 7'],['maj7',[0,4,7,11],'מז\'ור 7'],['m7',[0,3,7,10],'מינור 7'],['dim',[0,3,6],'מוקטן'],['aug',[0,4,8],'מוגדל'],['sus2',[0,2,7],'sus2'],['sus4',[0,5,7],'sus4'],['6',[0,4,7,9],'6'],['m6',[0,3,7,9],'מינור 6']];
+const MCD={0:'שורש',2:'סקונדה',3:'טרצה קטנה',4:'טרצה גדולה',5:'קוורטה',6:'קוורטה מוגדלת',7:'קווינטה',8:'קווינטה מוגדלת',9:'סקסטה',10:'ספטימה קטנה',11:'ספטימה גדולה'};
+let mcR=-1,mcT=0,mcLast='';
+{const R=$('mcr'),T=$('mct');R.innerHTML='<option value="-1">בלי אקורד</option>'+NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+ T.innerHTML=MCT.map((t,i)=>`<option value="${i}">${t[2]}</option>`).join('');
+ try{const v=JSON.parse(localStorage.getItem('cinor-mc'));if(v){mcR=v[0]|0;mcT=Math.min(MCT.length-1,v[1]|0)}}catch(e){}
+ R.value=mcR;T.value=mcT;
+ const ch=()=>{mcR=+R.value;mcT=+T.value;try{localStorage.setItem('cinor-mc',JSON.stringify([mcR,mcT]))}catch(e){}mcLast='';mcFit()};R.onchange=T.onchange=ch}
+function mcFit(){const F=$('mcfit'),Tn=$('mctones'),nd=$('needle'),N=$('note');
+ if(mcR<0){Tn.textContent='';if(mcLast!=='off'){mcLast='off';F.textContent='';F.style.color='';N.style.color=''}return}
+ const iv=MCT[mcT][1],tn=iv.map(d=>(mcR+d)%12);Tn.textContent='התווים באקורד '+NAMES[mcR]+MCT[mcT][0]+': '+tn.map(p=>NAMES[p]).join(' · ');
+ const pc=on?sungPc:-1;let txt='',col='',key;
+ if(pc<0){key='n'+mcR+mcT}else{const d=((pc-mcR)%12+12)%12,ix=iv.indexOf(d);
+  if(ix>=0){txt=NAMES[pc]+' באקורד ✓ ('+(d===0?'שורש':MCD[d])+')';col='var(--ok)'}
+  else{txt=NAMES[pc]+' לא באקורד ✗ ('+MCD[d]+' ביחס לשורש)';col='var(--acc)'}key=txt}
+ if(col){N.style.color=col;nd.style.background=col}else N.style.color='';if(key===mcLast)return;mcLast=key;F.textContent=txt;F.style.color=col}
 // two-octave mini keyboard
 const KB=[];{const kb=$('kb'),wi=[0,2,4,5,7,9,11];for(let o=0;o<2;o++)wi.forEach(p=>{const d=document.createElement('div');d.className='w';kb.appendChild(d);KB[o*12+p]=d});
  [[1,0],[3,1],[6,3],[8,4],[10,5]].forEach(([p,w])=>{for(let o=0;o<2;o++){const d=document.createElement('div');d.className='b';d.style.left=`calc(${(o*7+w+1)/14*100}% - 100%/14*.3)`;kb.appendChild(d);KB[o*12+p]=d}})}
