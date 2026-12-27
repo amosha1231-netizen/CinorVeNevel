@@ -222,7 +222,7 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
       <ol class="sm" style="margin:8px 0;padding-inline-start:20px">
         <li>היכנס ל-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--acc)">aistudio.google.com/apikey</a> עם חשבון גוגל.</li>
         <li>לחץ "Create API key" והעתק את המפתח.</li>
-        <li>הדבק אותו כאן. הוא נשמר רק בדפדפן הזה ונשלח רק לגוגל. יש מכסה חינמית, אבל תלוי בחשבון שלך.</li>
+        <li>הדבק אותו כאן. הוא נשמר בדפדפן הזה, ואם התחברת לגוגל בלשונית "חשבון" גם בתיקייה הפרטית של האפליקציה ב-Drive שלך, כדי שיופיע גם באפליקציה. הוא נשלח רק לגוגל. יש מכסה חינמית, אבל תלוי בחשבון שלך.</li>
       </ol>
       <input type="password" id="aikey" placeholder="AIza..." aria-label="מפתח Gemini" autocomplete="off" style="width:100%">
       <label for="aimodel" style="margin-top:8px">מודל</label>
@@ -871,9 +871,11 @@ function syncMark(kind,s){const m=sm(),n=Date.now();
  smSave(m);syncSoon()}
 function syncSoon(){if(!syOn())return;clearTimeout(syTimer);syTimer=setTimeout(()=>syncNow(false),4000)}
 const SETIDS=['vol','voc','tv','rev','gate'];
-const getSet=()=>{const o={};SETIDS.forEach(i=>o[i]=$(i).value);o.boost=$('boost').checked;return o};
-function applySet(o){SETIDS.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});if(o.boost!=null)$('boost').checked=!!o.boost;setMix();setVoc();setGate()}
+const KEYIDS=[['aikey','cinor-gkey'],['ytkey','cinor-ytkey'],['aimodel','cinor-gmodel']];
+const getSet=()=>{const o={};SETIDS.forEach(i=>o[i]=$(i).value);o.boost=$('boost').checked;KEYIDS.forEach(([i])=>o[i]=$(i).value.trim());return o};
+function applySet(o){SETIDS.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});if(o.boost!=null)$('boost').checked=!!o.boost;KEYIDS.forEach(([i,k])=>{if(o[i]){$(i).value=o[i];try{localStorage.setItem(k,o[i])}catch(e){}}});setMix();setVoc();setGate()}
 [...SETIDS,'boost'].forEach(i=>$(i).addEventListener('change',()=>syncMark('set')));
+['aikey','ytkey','aimodel'].forEach(i=>$(i).addEventListener('change',()=>{try{localStorage.setItem({aikey:'cinor-gkey',ytkey:'cinor-ytkey',aimodel:'cinor-gmodel'}[i],$(i).value.trim())}catch(e){}syncMark('set')}));
 $('mixreset').addEventListener('click',()=>syncMark('set'));
 document.querySelectorAll('[data-tv]').forEach(b=>b.addEventListener('click',()=>syncMark('set')));
 function loadGis(){return new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>no(new Error('offline'));document.head.appendChild(s)})}
