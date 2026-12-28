@@ -228,11 +228,16 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
     <p class="mute sm">הדף מקשיב לקול שלך, ובכל כמה שניות שולח קטע קצר ל-Gemini, שאומר לך בקצרה מה טוב ומה לשפר. הוא מקבל גם מדידה של הדף (כמה היית מדויק בגובה הצליל, ואם אתה נוטה לגבוה או נמוך), כי זה מדויק יותר ממה ש-AI שומע לבד.</p>
     <details id="aikeybox"><summary><b>מפתח API (פעם אחת)</b></summary>
       <ol class="sm" style="margin:8px 0;padding-inline-start:20px">
-        <li>היכנס ל-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--acc)">aistudio.google.com/apikey</a> עם חשבון גוגל.</li>
-        <li>לחץ "Create API key" והעתק את המפתח.</li>
-        <li>הדבק אותו כאן. הוא נשמר בדפדפן הזה, ואם התחברת לגוגל בלשונית "חשבון" גם בתיקייה הפרטית של האפליקציה ב-Drive שלך, כדי שיופיע גם באפליקציה. הוא נשלח רק לגוגל. יש מכסה חינמית, אבל תלוי בחשבון שלך.</li>
+        <li>לחץ על הכפתור "קבל מפתח" למטה. ייפתח אתר של גוגל (Google AI Studio), והתחבר עם חשבון הגוגל שלך.</li>
+        <li>אם מופיעים תנאי שימוש, אשר אותם. לחץ <b>Create API key</b> (יצירת מפתח). אם מבקשים לבחור פרויקט, בחר <b>Create API key in new project</b>.</li>
+        <li>יופיע מפתח שמתחיל ב-<span dir="ltr">AIza</span>. לחץ על סמל ההעתקה לידו.</li>
+        <li>חזור לכאן, הדבק בשדה, ולחץ <b>בדוק מפתח</b>. אם יופיע ✓ הכול מוכן.</li>
+        <li>הערה: הוא נשמר בדפדפן הזה, ואם התחברת לגוגל בלשונית "חשבון" גם בתיקייה הפרטית של האפליקציה ב-Drive שלך, כדי שיופיע גם באפליקציה. הוא נשלח רק לגוגל. יש מכסה חינמית, אבל תלוי בחשבון שלך.</li>
       </ol>
-      <input type="password" id="aikey" placeholder="AIza..." aria-label="מפתח Gemini" autocomplete="off" style="width:100%">
+      <div class="row"><a class="btn pri" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">🔑 קבל מפתח (נפתח באתר של גוגל)</a></div>
+      <input type="password" id="aikey" placeholder="הדבק כאן מפתח שמתחיל ב-AIza" aria-label="מפתח Gemini" autocomplete="off" style="width:100%">
+      <div class="row"><button class="btn" id="aitest">בדוק מפתח</button><button class="btn" id="aishow" type="button">הצג / הסתר</button></div>
+      <p class="sm" id="aitst" role="status" style="min-height:22px;margin:4px 0"></p>
       <label for="aimodel" style="margin-top:8px">מודל</label>
       <input type="text" id="aimodel" value="gemini-2.5-flash" dir="ltr" style="width:100%">
     </details>
@@ -368,6 +373,9 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
   </nav>
 </main>
 
+<div id="iosban" hidden style="position:fixed;inset:auto 8px 70px 8px;z-index:50;background:#1d2733;border:1px solid #3a4a5c;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5">
+  <b>להתקין כאפליקציה באייפון?</b> לחץ על כפתור השיתוף <span aria-hidden="true">⬆️</span> בספארי ← "הוסף למסך הבית". האייקון יופיע במסך הבית ויפתח במסך מלא.
+  <div style="margin-top:8px"><button class="btn" id="iosbanx" type="button">הבנתי, תודה</button></div></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -479,6 +487,22 @@ function coachStop(){aiOn=false;clearInterval(aiTimer);try{aiCap.disconnect();ai
  $('aigo').textContent='התחל מאמן AI';$('aigo').classList.remove('on');if($('aist').textContent.startsWith('מקשיב')||$('aist').textContent.startsWith('Gemini'))aiSay('המאמן עצר.')}
 $('aigo').onclick=()=>aiOn?coachStop():coachStart();
 $('aiint').oninput=()=>{$('aiiv').textContent=$('aiint').value;if(aiOn){clearInterval(aiTimer);aiTimer=setInterval(aiTick,+$('aiint').value*1000)}};
+$('aishow').onclick=()=>{const i=$('aikey');i.type=i.type==='password'?'text':'password'};
+$('aitest').onclick=async()=>{const k=$('aikey').value.trim(),o=$('aitst');o.style.color='';
+ if(!k){o.textContent='הדבק קודם מפתח בשדה.';return}
+ if(!/^AIza[\w-]{20,}$/.test(k)){o.style.color='#ff8a8a';o.textContent='✗ זה לא נראה כמו מפתח של Gemini. מפתח תקין מתחיל ב-AIza ואין בו רווחים. העתק שוב את כולו.';return}
+ o.textContent='בודק מול גוגל...';$('aitest').disabled=true;
+ try{const m=$('aimodel').value.trim()||'gemini-2.5-flash';
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{parts:[{text:'ענה במילה אחת בלבד: מוכן'}]}],generationConfig:{maxOutputTokens:20}})});
+  let j={};try{j=await r.json()}catch(e){}const em=(j.error&&j.error.message)||'';
+  if(r.ok){try{localStorage.setItem('cinor-gkey',k)}catch(e){}try{syncMark('set')}catch(e){}o.style.color='#7be08a';o.textContent='✓ המפתח עובד ונשמר. אפשר ללחוץ "התחל מאמן AI".'}
+  else if(r.status===400&&/API key/i.test(em)){o.style.color='#ff8a8a';o.textContent='✗ גוגל לא מכירה את המפתח הזה. העתק אותו שוב מ-aistudio.google.com/apikey.'}
+  else if(r.status===403){o.style.color='#ff8a8a';o.textContent='✗ המפתח נדחה (אין הרשאה). ייתכן שה-API לא פעיל בפרויקט או שהמפתח מוגבל. צור מפתח חדש עם Create API key in new project.'}
+  else if(r.status===404){o.style.color='#ff8a8a';o.textContent='✗ המפתח אולי תקין, אבל המודל "'+m+'" לא נמצא. פתח "מודל" למטה וכתוב gemini-2.5-flash.'}
+  else if(r.status===429){o.style.color='#ffb347';o.textContent='המפתח תקין, אבל עברת את המכסה החינמית כרגע. נסה בעוד דקה.';try{localStorage.setItem('cinor-gkey',k)}catch(e){}}
+  else{o.style.color='#ff8a8a';o.textContent='✗ שגיאה '+r.status+(em?': '+em:'')}
+ }catch(e){o.style.color='#ff8a8a';o.textContent='✗ אין חיבור לגוגל. בדוק אינטרנט ונסה שוב.'}
+ $('aitest').disabled=false};
 try{const k=localStorage.getItem('cinor-gkey');if(k)$('aikey').value=k;else $('aikeybox').open=true;const m=localStorage.getItem('cinor-gmodel');if(m)$('aimodel').value=m;const iv=localStorage.getItem('cinor-gint');if(iv){$('aiint').value=iv;$('aiiv').textContent=iv}}catch(e){}
 // Background / lock-screen survival (best effort; iOS may still pause the mic when you leave the page):
 // keep the screen awake while singing, keep the audio session alive with a silent looping element + Media Session,
@@ -886,6 +910,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instUi()}
 addEventListener('appinstalled',()=>{instEv=null;instUi()});
 $('instbtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;instUi()};
 instUi();
+try{if(isIos&&!isStandalone&&!localStorage.getItem('cinor-iosban')){$('iosban').hidden=false;$('iosbanx').onclick=()=>{$('iosban').hidden=true;try{localStorage.setItem('cinor-iosban','1')}catch(e){}}}}catch(e){}
 
 // ===== Google sign-in + sync through the hidden Drive appDataFolder (no server) =====
 const SK='cinor-sync',SCOPE='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
@@ -893,7 +918,8 @@ const DR='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.
 const sm=()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}};
 const smSave=m=>{try{localStorage.setItem(SK,JSON.stringify(m))}catch(e){}};
 const skey=s=>String(s.name).slice(0,40)+'|'+(s.blob?s.blob.size:0);
-const syOn=()=>{try{return localStorage.getItem('cinor-gon')==='1'&&!!localStorage.getItem('cinor-gcid')}catch(e){return false}};
+const DEFAULT_CID='537132899573-9jko6i7nhm9h4am7h0na4m2a6cn4md7n.apps.googleusercontent.com';
+const syOn=()=>{try{return localStorage.getItem('cinor-gon')==='1'&&!!(localStorage.getItem('cinor-gcid')||DEFAULT_CID)}catch(e){return false}};
 let syTok=null,syExp=0,syUser='',syBusy=false,syTimer=0;
 function syncMark(kind,s){const m=sm(),n=Date.now();
  if(kind==='yt')m.ytAt=n;else if(kind==='set')m.settingsAt=n;
@@ -913,7 +939,7 @@ function loadGis(){return new Promise((ok,no)=>{if(window.google&&google.account
 function getToken(interactive){return new Promise(async(ok,no)=>{
  if(syTok&&Date.now()<syExp-60000)return ok(syTok);
  let cid='';try{cid=localStorage.getItem('cinor-gcid')||''}catch(e){}
- if(!cid)return no(new Error('nocid'));
+ cid=cid||DEFAULT_CID;if(!cid)return no(new Error('nocid'));
  try{await loadGis()}catch(e){return no(e)}
  try{const c=google.accounts.oauth2.initTokenClient({client_id:cid,scope:SCOPE,
   callback:r=>{if(r.error)return no(new Error(r.error));syTok=r.access_token;syExp=Date.now()+(+r.expires_in||3600)*1000;ok(syTok)},
@@ -932,7 +958,7 @@ const dDel=id=>syf(DR+'/'+id,{method:'DELETE'});
 async function reloadSongs(){const ck=cur>=0&&songs[cur]?skey(songs[cur]):null;let all=[];try{all=await tx('readonly',st=>st.getAll())||[]}catch(e){}
  songs=all;const i=ck?songs.findIndex(s=>skey(s)===ck):-1;
  if(i>=0){cur=i;renderSongs()}else{cur=-1;if(songs.length)pick(0);else{A.pause();A.removeAttribute('src');A.hidden=true;renderSongs()}}}
-function syUi(msg){const on=syOn()&&!!syTok&&Date.now()<syExp,has=syOn();let cid='';try{cid=localStorage.getItem('cinor-gcid')||''}catch(e){}
+function syUi(msg){const on=syOn()&&!!syTok&&Date.now()<syExp,has=syOn();let cid='';try{cid=localStorage.getItem('cinor-gcid')||''}catch(e){}cid=cid||DEFAULT_CID;
  $('gin').hidden=has&&on;$('gin').textContent=has?'התחבר מחדש':'התחבר עם גוגל';$('gsync').hidden=!has;$('gout').hidden=!has;
  if(cid&&!$('cid').value)$('cid').value=cid;
  const m=sm();const t=m.last?new Date(m.last).toLocaleString('he-IL',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'}):'';
