@@ -266,7 +266,7 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
     <h2>🎼 כתיבת תווים מהנגינה</h2>
     <p class="mute sm">מנגנים בפסנתר או בכלי אחר ליד המכשיר, והדף מקשיב דרך המיקרופון וכותב את התווים. עובד הכי טוב על פסנתר או גיטרה, בחדר שקט. הכתיבה משוערת: אפשר לטעות בתווים בו־זמניים, והאורך מחושב לפי הקצב שתבחר.</p>
     <div class="row"><button class="btn pri" id="ngo">התחל להקשיב לנגינה</button><button class="btn" id="nclr">נקה</button></div>
-    <div class="nrow"><label>קצב (פעימות בדקה) <input type="number" id="nbpm" min="40" max="200" value="90"></label><label>רגישות <input type="range" id="nsens" min="1" max="10" value="5"><b id="nsv">5</b></label></div>
+    <div class="nrow"><label>קצב (פעימות בדקה) <input type="number" id="nbpm" min="40" max="200" value="90"></label><label>רגישות <input type="range" id="nsens" min="1" max="10" value="6"><b id="nsv">6</b></label></div>
     <p class="mute sm" id="nst" style="margin:6px 0">לחץ "התחל" ואז נגן. השמע העצמי של הקול מושתק בזמן ההקשבה כדי שלא יהיה הד.</p>
     <div id="ncur" aria-live="polite">—</div>
     <div id="nstaff" dir="ltr"></div>
@@ -1022,41 +1022,51 @@ var nOn=false;
 const NSOL=['דו','רה','מי','פה','סול','לה','סי'],NLET=[0,0,1,1,2,3,3,4,4,5,5,6],NACC=[0,1,0,1,0,0,1,0,1,0,1,0];
 const nName=m=>NAMES[m%12]+(Math.floor(m/12)-1),nHeb=m=>NSOL[NLET[m%12]]+(NACC[m%12]?'♯':'');
 const nDia=m=>(Math.floor(m/12)-1)*7+NLET[m%12];
-let nAn,nFd,nTd,nTimer=0,nAct=new Map(),nEv=[],nT0=0,nRms=[],nSaved=[];
+let nAn,nFd,nTd,nTimer=0,nLastOn=-9,nAct=new Map(),nEv=[],nT0=0,nRms=[],nSaved=[];
 try{nSaved=JSON.parse(localStorage.getItem('cinor-notes'))||[]}catch(e){}
 function nDetect(){
  nAn.getFloatFrequencyData(nFd);nAn.getFloatTimeDomainData(nTd);
  let q=0;const L=nTd.length;for(let i=L-2048;i<L;i++)q+=nTd[i]*nTd[i];const rms=Math.sqrt(q/2048),sens=+$('nsens').value;
- if(rms<.0008*(11-sens))return{rms,notes:[]};
+ if(rms<.0008*(11-sens))return{rms,notes:[],lv:{}};
  const sr=ctx.sampleRate,bh=sr/nAn.fftSize,K=nFd.length,R=new Float32Array(K);
  for(let k=0;k<K;k++){const v=nFd[k];R[k]=v>-140?Math.pow(10,v/20):0}
- const R0=Float32Array.from(R);
+ const R0=Float32Array.from(R),P=new Float64Array(K+1);for(let k=0;k<K;k++)P[k+1]=P[k]+R0[k];
  const lo=Math.max(2,Math.ceil(50/bh)),hi=Math.min(K-2,Math.floor(4500/bh)),smp=[];let mx=0;
- for(let k=lo;k<=hi;k++){if(R[k]>mx)mx=R[k];if(k%3===0)smp.push(R[k])}
- smp.sort((a,b)=>a-b);const med=smp[smp.length>>1]||0,thr=Math.max(med*(12-sens),mx*.03);if(mx<=0)return{rms,notes:[]};
- const pk=(f,A)=>{const a=Math.max(1,Math.round(f*.975/bh)),b=Math.min(K-2,Math.max(a+1,Math.round(f*1.025/bh)));let v=0;for(let k=a;k<=b;k++)if(A[k]>v)v=A[k];return v};
- const out=[];let first=0;
+ for(let k=lo;k<=hi;k++){if(R0[k]>mx)mx=R0[k];if(k%3===0)smp.push(R0[k])}
+ smp.sort((a,b)=>a-b);const med=smp[smp.length>>1]||0,thr=Math.max(med*(13-sens),mx*.04);if(mx<=0)return{rms,notes:[],lv:{}};
+ // a harmonic counts only if it is a real peak: above the threshold AND clearly above the average of the surrounding bins (rejects broad noise and room hum)
+ const W=Math.max(12,Math.round(150/bh));
+ const pk=(f,A)=>{const a=Math.max(1,Math.round(f*.975/bh)),b=Math.min(K-2,Math.max(a+1,Math.round(f*1.025/bh)));let v=0,vk=a;for(let k=a;k<=b;k++)if(A[k]>v){v=A[k];vk=k}return[v,vk]};
+ const prom=(f)=>{const[v,k]=pk(f,R0);if(v<=thr)return 0;const a=Math.max(0,k-W),b=Math.min(K,k+W+1),m=(P[b]-P[a])/(b-a);return v>3*m?v:0};
+ const out=[],lv={};let first=0;
  for(let it=0;it<5;it++){let best=-1,bs=0;
-  for(let m=33;m<=96;m++){const f0=440*Math.pow(2,(m-69)/12);let s=0,c=0,tot=0;
-   for(let h=1;h<=6;h++){const f=f0*h;if(f>5000)break;tot++;if(pk(f,R0)>thr){c++;s+=pk(f,R)/Math.pow(h,.6)}}
+  for(let m=36;m<=96;m++){const f0=440*Math.pow(2,(m-69)/12);if(!prom(f0))continue;if(m>=48&&(prom(f0/2)||prom(f0/3)))continue;let s=0,c=0,tot=0;
+   for(let h=1;h<=6;h++){const f=f0*h;if(f>5000)break;tot++;if(prom(f)){c++;s+=pk(f,R)[0]/Math.pow(h,.6)}}
    if(c<Math.ceil(.66*tot)||c<2)continue;if(s>bs){bs=s;best=m}}
-  if(best<0)break;if(it===0)first=bs;else if(bs<first*.2)break;
-  if(out.some(x=>Math.abs(x-best)===1))break;out.push(best);const f0=440*Math.pow(2,(best-69)/12);
+  if(best<0)break;if(it===0)first=bs;else if(bs<first*.3)break;
+  if(out.some(x=>Math.abs(x-best)===1))break;out.push(best);const f0=440*Math.pow(2,(best-69)/12);lv[best]=pk(f0,R0)[0];
   for(let h=1;h<=10;h++){const f=f0*h;const a=Math.max(1,Math.round(f*.975/bh)),b=Math.min(K-2,Math.max(a+1,Math.round(f*1.025/bh)));for(let k=a;k<=b;k++)R[k]=0}}
- return{rms,notes:out.sort((a,b)=>a-b)}}
+ return{rms,notes:out.sort((a,b)=>a-b),lv}}
+// Notes may only START right after an onset (a clear rise in loudness, or sound after silence). Ringing overtones and room noise later on
+// have no onset, so they never become notes. A note that is already sounding is closed and rewritten when its own level jumps up (played again).
 function nTick(){
- if(!nOn||!nAn)return;const now=performance.now()/1000-nT0,r=nDetect();
- // a new strike of the same note: energy jumps up -> close the open notes so they are written again
- const prev=nRms.slice(-4);nRms.push(r.rms);if(nRms.length>8)nRms.shift();
- const strike=prev.length>=3&&r.rms>.004&&r.rms>1.8*Math.min(...prev)&&r.rms>1.25*prev[prev.length-1];
- if(strike)nAct.forEach((o,m)=>{if(o.on){nClose(m,o.last);}nAct.delete(m)});
+ if(!nOn||!nAn)return;const now=performance.now()/1000-nT0,r=nDetect(),sens=+$('nsens').value,gl=.0008*(11-sens);
+ const prev=nRms.slice(-4);
+ if(r.rms>=Math.max(gl,.002)&&prev.length>=2&&now-nLastOn>.12&&(r.rms>1.4*prev[prev.length-1]||Math.max(...prev)<gl))nLastOn=now;
+ nRms.push(r.rms);if(nRms.length>8)nRms.shift();
  const set=new Set(r.notes);
- r.notes.forEach(m=>{let o=nAct.get(m);if(!o){o={first:now,last:now,cnt:0,miss:0,on:false};nAct.set(m,o)}o.cnt++;o.miss=0;o.last=now;if(!o.on&&o.cnt>=3)o.on=true});
- nAct.forEach((o,m)=>{if(!set.has(m)){o.miss++;if(o.miss>=(o.on?4:1)){if(o.on)nClose(m,o.last);nAct.delete(m)}}});
+ if(nLastOn===now)nAct.forEach((o,m)=>{if(o.on&&!o.mark)o.mark={t:now,lv:o.lv.length?Math.min(...o.lv.slice(-3)):0}});
+ r.notes.forEach(m=>{let o=nAct.get(m);const lvl=r.lv[m]||0;
+  if(!o){if(now-nLastOn>.8)return;o={first:now,on0:nLastOn,last:now,cnt:0,miss:0,on:false,lv:[]};nAct.set(m,o)}
+  o.cnt++;o.miss=0;o.last=now;if(!o.on&&o.cnt>=3)o.on=true;
+  if(o.mark&&now-o.mark.t>.6)o.mark=null;
+  if(o.on&&o.mark&&lvl>1.2*o.mark.lv&&now-o.first>.2){nClose(m,o.mark.t-.02);nAct.set(m,{first:o.mark.t,on0:o.mark.t,last:now,cnt:3,miss:0,on:true,lv:[]});o=nAct.get(m)}
+  o.lv.push(lvl);if(o.lv.length>6)o.lv.shift()});
+ nAct.forEach((o,m)=>{if(!set.has(m)){o.miss++;if(o.miss>=(o.on?6:1)){if(o.on)nClose(m,o.last);nAct.delete(m)}}});
  const cur=[...nAct].filter(([m,o])=>o.on).map(([m])=>m).sort((a,b)=>a-b);
  $('ncur').textContent=cur.length?cur.map(nName).join('  '):'—';$('ncur').classList.toggle('hit',!!cur.length);
  nTimer=setTimeout(nTick,60)}
-function nClose(m,end){const o=nAct.get(m);if(!o)return;const d=end-o.first+.1;if(d<.12)return;nEv.push({m,s:Math.max(0,o.first-.1),d});nRender()}
+function nClose(m,end){const o=nAct.get(m);if(!o)return;const s=Math.max(0,(o.first-o.on0<.8?o.on0:o.first)-.03),d=end+.1-s;if(d<.2)return;nEv.push({m,s,d});nRender()}
 function nFlush(){const now=performance.now()/1000-nT0;nAct.forEach((o,m)=>{if(o.on)nClose(m,Math.max(o.last,now))});nAct.clear()}
 // group events that begin together into chords
 function nGroups(ev){const e=[...ev].sort((a,b)=>a.s-b.s||a.m-b.m),g=[];
@@ -1089,12 +1099,12 @@ function nRender(){
   s+=`<text x="${cx}" y="${H-20}" font-size="11" text-anchor="middle" fill="#444">${nm.length>1?(ch||nm.length+' תווים'):nName(nm[0])}</text>`});
  s+='</svg>';box.innerHTML=s;box.scrollLeft=box.scrollWidth;
  const l=$('nlist');l.textContent='';g.forEach((c,i)=>{const nm=c.n.map(x=>x.m).sort((a,b)=>a-b),ch=nChord(nm),d=document.createElement('div');
-  d.textContent=(i+1)+'. '+nm.map(m=>nName(m)+' ('+nHeb(m)+')').join(' + ')+(ch?' = '+ch:'')+' · '+c.d.toFixed(1)+' שנ׳';l.appendChild(d)});l.scrollTop=l.scrollHeight;
+  d.textContent=(i+1)+'. '+nm.map(m=>nName(m)+' ('+nHeb(m)+')').join(' + ')+(ch?' = '+ch:'')+' · '+(b=>b<.75?'שמינית':b<1.5?'רבע':b<3?'חצי':'שלמה')(nBeats(c.d));l.appendChild(d)});l.scrollTop=l.scrollHeight;
  $('nplay').disabled=$('nsave').disabled=$('ncopy').disabled=!nEv.length}
 async function nStart(){if(!on)await start();if(!on){$('nst').textContent='המיקרופון לא נפתח, אז אי אפשר להקשיב.';return}
  try{nAn=ctx.createAnalyser();nAn.fftSize=16384;nAn.smoothingTimeConstant=.3;nAn.minDecibels=-120;mono.connect(nAn);nFd=new Float32Array(nAn.frequencyBinCount);nTd=new Float32Array(nAn.fftSize)}catch(e){$('nst').textContent='הדפדפן לא מאפשר לנתח את הצליל.';return}
  if(!nEv.length)nT0=performance.now()/1000;else nT0=performance.now()/1000-(nEv.reduce((a,x)=>Math.max(a,x.s+x.d),0)+1);
- nOn=true;setMix();nRms=[];nAct.clear();$('ngo').textContent='עצור הקשבה';$('ngo').classList.add('on');$('nst').textContent='מקשיב. נגן תו או אקורד.';nTimer=setTimeout(nTick,60)}
+ nOn=true;setMix();nRms=[];nLastOn=-9;nAct.clear();$('ngo').textContent='עצור הקשבה';$('ngo').classList.add('on');$('nst').textContent='מקשיב. נגן תו או אקורד.';nTimer=setTimeout(nTick,60)}
 function nStop(){if(!nOn)return;nFlush();nOn=false;clearTimeout(nTimer);try{mono.disconnect(nAn)}catch(e){}nAn=null;setMix();
  $('ngo').textContent='התחל להקשיב לנגינה';$('ngo').classList.remove('on');$('ncur').textContent='—';$('ncur').classList.remove('hit');$('nst').textContent=nEv.length?'נכתבו '+nGroups(nEv).length+' תווים או אקורדים. אפשר לשמור, לנגן או להעתיק.':'';nRender()}
 $('ngo').onclick=()=>nOn?nStop():nStart();
@@ -1103,10 +1113,24 @@ $('nsens').oninput=()=>{$('nsv').textContent=$('nsens').value};$('nbpm').onchang
 // replay with a simple piano-like synth
 let nPlaying=[];
 function nPlayStop(){nPlaying.forEach(t=>{try{t.stop()}catch(e){}});nPlaying=[];$('nplay').textContent='▶ נגן את מה שנכתב'}
-function nPlayEv(ev){if(!ev.length)return;if(nOn)nStop();ensureCtx();const t0=ctx.currentTime+.1;let end=0;
- ev.forEach(x=>{const f=440*Math.pow(2,(x.m-69)/12),d=Math.min(Math.max(x.d,.25),4),g=ctx.createGain(),t=t0+x.s;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+.3);g.connect(ctx.destination);
-  [[1,1],[2,.35],[3,.15]].forEach(([h,a])=>{const o=ctx.createOscillator(),ga=ctx.createGain();o.type='sine';o.frequency.value=f*h;ga.gain.value=a;o.connect(ga).connect(g);o.start(t);o.stop(t+d+.35);nPlaying.push(o)});end=Math.max(end,x.s+d+.4)});
+// piano-like synth: two slightly detuned strings, slightly stretched overtones that die away faster than the base,
+// a short hammer thump, a pitch-dependent decay and a little room reverb
+let nRev=null,nNoise=null;
+function nPlayEv(ev){if(!ev.length)return;if(nOn)nStop();ensureCtx();const t0=ctx.currentTime+.15;let end=0;
+ if(!nRev){nRev=ctx.createConvolver();nRev.buffer=impulse(ctx,1.4,3.2);const w=ctx.createGain();w.gain.value=.22;nRev.connect(w).connect(ctx.destination)}
+ if(!nNoise){const n=ctx.sampleRate*.05,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);nNoise=b}
+ ev.forEach(x=>{const f=440*Math.pow(2,(x.m-69)/12),t=t0+x.s,hold=Math.min(Math.max(x.d,.3),6),dec=Math.max(.9,3.2-(x.m-36)*.035),
+  vel=.5+.5*Math.min(1,(x.m<60?1:.8));
+  const out=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(9000,f*14),t);lp.frequency.exponentialRampToValueAtTime(Math.max(900,f*3),t+dec*.6);
+  out.connect(lp);lp.connect(ctx.destination);lp.connect(nRev);
+  // envelope: fast initial drop, slow tail, release after the written length
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.2*vel,t+.004);out.gain.exponentialRampToValueAtTime(.2*vel*.35,t+.35);out.gain.exponentialRampToValueAtTime(.001,t+.35+dec*1.2);
+  const rel=Math.min(hold,.35+dec*1.2)+.02;out.gain.setTargetAtTime(0,t+rel,.09);
+  for(const det of[-1.2,1.2]){const g=ctx.createGain();g.gain.value=.5;g.connect(out);
+   for(let h=1;h<=10;h++){const fr=f*h*Math.sqrt(1+.0004*h*h)*Math.pow(2,det/1200);if(fr>12000)break;const o=ctx.createOscillator(),ha=ctx.createGain();o.type='sine';o.frequency.value=fr;
+    ha.gain.setValueAtTime(1/Math.pow(h,1.15),t);ha.gain.exponentialRampToValueAtTime(.02/Math.pow(h,1.15),t+Math.max(.4,dec*1.4/(1+.25*h)));o.connect(ha).connect(g);o.start(t);o.stop(t+rel+.8);nPlaying.push(o)}}
+  const ns=ctx.createBufferSource();ns.buffer=nNoise;const ng=ctx.createGain();ng.gain.value=.12*vel;const nf=ctx.createBiquadFilter();nf.type='bandpass';nf.frequency.value=Math.min(4000,f*4);ns.connect(nf).connect(ng).connect(ctx.destination);ns.start(t);
+  end=Math.max(end,x.s+rel+.9)});
  $('nplay').textContent='⏹ עצור';setTimeout(()=>{if(nPlaying.length&&$('nplay').textContent.startsWith('⏹'))nPlayStop()},end*1000+300)}
 $('nplay').onclick=()=>{if($('nplay').textContent.startsWith('⏹'))nPlayStop();else nPlayEv(nEv)};
 $('ncopy').onclick=async()=>{const t=nGroups(nEv).map(c=>{const nm=c.n.map(x=>x.m).sort((a,b)=>a-b);return nm.map(nName).join('+')}).join(' ');
