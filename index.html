@@ -120,6 +120,14 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
 #chcard.min>*:not(.chh){display:none}
 .yth button small{display:block;color:var(--mute);direction:ltr;text-align:left;font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .yth button{height:auto;padding:8px 14px}
+
+#ncard .nrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px;font-size:14px}
+#ncard .nrow input[type=number]{width:64px;min-height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);text-align:center;padding:0 6px}
+#ncur{direction:ltr;text-align:center;font-size:clamp(26px,8vw,40px);font-weight:700;min-height:52px;color:var(--mute)}#ncur.hit{color:var(--ink)}
+#nstaff{overflow-x:auto;background:#f6f3ea;border-radius:12px;margin-top:6px}
+#nstaff svg{display:block}
+#nlist{margin-top:10px;max-height:190px;overflow:auto;direction:ltr;text-align:left}
+#nlist div{padding:3px 0;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -249,6 +257,19 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
   </section>
 
   <section class="tab" id="tab-rec" hidden>
+  <div class="card" id="ncard">
+    <h2>🎼 כתיבת תווים מהנגינה</h2>
+    <p class="mute sm">מנגנים בפסנתר או בכלי אחר ליד המכשיר, והדף מקשיב דרך המיקרופון וכותב את התווים. עובד הכי טוב על פסנתר או גיטרה, בחדר שקט. הכתיבה משוערת: אפשר לטעות בתווים בו־זמניים, והאורך מחושב לפי הקצב שתבחר.</p>
+    <div class="row"><button class="btn pri" id="ngo">התחל להקשיב לנגינה</button><button class="btn" id="nclr">נקה</button></div>
+    <div class="nrow"><label>קצב (פעימות בדקה) <input type="number" id="nbpm" min="40" max="200" value="90"></label><label>רגישות <input type="range" id="nsens" min="1" max="10" value="5"><b id="nsv">5</b></label></div>
+    <p class="mute sm" id="nst" style="margin:6px 0">לחץ "התחל" ואז נגן. השמע העצמי של הקול מושתק בזמן ההקשבה כדי שלא יהיה הד.</p>
+    <div id="ncur" aria-live="polite">—</div>
+    <div id="nstaff" dir="ltr"></div>
+    <div id="nlist" class="sm"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="nsave">💾 שמור</button><button class="btn" id="nplay">▶ נגן את מה שנכתב</button><button class="btn" id="ncopy">העתק כטקסט</button></div>
+    <div id="nsaved" class="yth"></div>
+  </div>
+
   <div class="card">
     <h2>הקלט ושמע אחר כך</h2>
     <p class="mute sm">מקליט את הקול שלך ואת השיר מהנגן. סרטון יוטיוב לא נכנס להקלטה.</p>
@@ -398,7 +419,7 @@ function setBoost(){const b=$('boost').checked;try{localStorage.setItem('cinor-b
  if(mk){mk.gain.value=gate?1:(b?4:1);if(gate)gate.parameters.get('agc').value=b?1:0}}
 function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').value/100;
  $('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';$('tvv').textContent=$('tv').value+'%';
- setBoost();if(dry){dry.gain.value=tOn?0:v;wet.gain.value=tOn?0:Math.min(v,15)*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
+ setBoost();if(dry){dry.gain.value=(tOn||nOn)?0:v;wet.gain.value=(tOn||nOn)?0:Math.min(v,15)*r*1.2;trackG.gain.value=t;recG.gain.value=1}}
 ['vol','rev','tv'].forEach(i=>$(i).oninput=setMix);
 document.querySelectorAll('[data-vv]').forEach(b=>b.onclick=()=>{$('vol').value=b.dataset.vv;setMix()});
 document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{$('tv').value=b.dataset.tv;setMix()});
@@ -514,7 +535,7 @@ async function start(){
    'לא הצלחתי להפעיל את המיקרופון. בדוק שהאוזניות מחוברות ושאף אפליקציה אחרת לא משתמשת בו.';
   $('st').textContent=m}}
 
-function stop(){if(aiOn)coachStop();if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
+function stop(){if(aiOn)coachStop();try{nStop()}catch(e){}if(recording)stopRec();on=false;tSet(false);cancelAnimationFrame(raf);
  try{src.disconnect();sp.disconnect()}catch(e){}try{stream.getTracks().forEach(t=>t.stop())}catch(e){}
  $('go').textContent='התחל';$('go').classList.remove('on');$('st').textContent='';$('note').textContent='—';$('note').classList.remove('hit');$('hz').textContent='';$('needle').style.left='50%';$('lvb').style.width='0';sungPc=-1;chFit()}
 $('go').onclick=()=>on?stop():start();
@@ -966,6 +987,110 @@ $('cidsave').onclick=()=>{const v=$('cid').value.trim();if(!/^[\w-]+\.apps\.goog
  try{localStorage.setItem('cinor-gcid',v)}catch(e){}syTok=null;syUi('נשמר. עכשיו לחץ "התחבר עם גוגל".')};
 syUi();
 if(syOn())setTimeout(()=>syncNow(false),2500);
+// ===== Notes to notation: listen to an instrument through the mic, write the notes on a staff =====
+// Polyphonic: FFT of the mic (16384 points), then greedy harmonic matching (pick the best note, erase its harmonics, repeat).
+// Notes are stabilised over a few frames, collected as events {m: midi, s: start sec, d: duration sec}.
+var nOn=false;
+const NSOL=['דו','רה','מי','פה','סול','לה','סי'],NLET=[0,0,1,1,2,3,3,4,4,5,5,6],NACC=[0,1,0,1,0,0,1,0,1,0,1,0];
+const nName=m=>NAMES[m%12]+(Math.floor(m/12)-1),nHeb=m=>NSOL[NLET[m%12]]+(NACC[m%12]?'♯':'');
+const nDia=m=>(Math.floor(m/12)-1)*7+NLET[m%12];
+let nAn,nFd,nTd,nTimer=0,nAct=new Map(),nEv=[],nT0=0,nRms=[],nSaved=[];
+try{nSaved=JSON.parse(localStorage.getItem('cinor-notes'))||[]}catch(e){}
+function nDetect(){
+ nAn.getFloatFrequencyData(nFd);nAn.getFloatTimeDomainData(nTd);
+ let q=0;const L=nTd.length;for(let i=L-2048;i<L;i++)q+=nTd[i]*nTd[i];const rms=Math.sqrt(q/2048),sens=+$('nsens').value;
+ if(rms<.0008*(11-sens))return{rms,notes:[]};
+ const sr=ctx.sampleRate,bh=sr/nAn.fftSize,K=nFd.length,R=new Float32Array(K);
+ for(let k=0;k<K;k++){const v=nFd[k];R[k]=v>-140?Math.pow(10,v/20):0}
+ const R0=Float32Array.from(R);
+ const lo=Math.max(2,Math.ceil(50/bh)),hi=Math.min(K-2,Math.floor(4500/bh)),smp=[];let mx=0;
+ for(let k=lo;k<=hi;k++){if(R[k]>mx)mx=R[k];if(k%3===0)smp.push(R[k])}
+ smp.sort((a,b)=>a-b);const med=smp[smp.length>>1]||0,thr=Math.max(med*(12-sens),mx*.03);if(mx<=0)return{rms,notes:[]};
+ const pk=(f,A)=>{const a=Math.max(1,Math.round(f*.975/bh)),b=Math.min(K-2,Math.max(a+1,Math.round(f*1.025/bh)));let v=0;for(let k=a;k<=b;k++)if(A[k]>v)v=A[k];return v};
+ const out=[];let first=0;
+ for(let it=0;it<5;it++){let best=-1,bs=0;
+  for(let m=33;m<=96;m++){const f0=440*Math.pow(2,(m-69)/12);let s=0,c=0,tot=0;
+   for(let h=1;h<=6;h++){const f=f0*h;if(f>5000)break;tot++;if(pk(f,R0)>thr){c++;s+=pk(f,R)/Math.pow(h,.6)}}
+   if(c<Math.ceil(.66*tot)||c<2)continue;if(s>bs){bs=s;best=m}}
+  if(best<0)break;if(it===0)first=bs;else if(bs<first*.2)break;
+  if(out.some(x=>Math.abs(x-best)===1))break;out.push(best);const f0=440*Math.pow(2,(best-69)/12);
+  for(let h=1;h<=10;h++){const f=f0*h;const a=Math.max(1,Math.round(f*.975/bh)),b=Math.min(K-2,Math.max(a+1,Math.round(f*1.025/bh)));for(let k=a;k<=b;k++)R[k]=0}}
+ return{rms,notes:out.sort((a,b)=>a-b)}}
+function nTick(){
+ if(!nOn||!nAn)return;const now=performance.now()/1000-nT0,r=nDetect();
+ // a new strike of the same note: energy jumps up -> close the open notes so they are written again
+ const prev=nRms.slice(-4);nRms.push(r.rms);if(nRms.length>8)nRms.shift();
+ const strike=prev.length>=3&&r.rms>.004&&r.rms>1.8*Math.min(...prev)&&r.rms>1.25*prev[prev.length-1];
+ if(strike)nAct.forEach((o,m)=>{if(o.on){nClose(m,o.last);}nAct.delete(m)});
+ const set=new Set(r.notes);
+ r.notes.forEach(m=>{let o=nAct.get(m);if(!o){o={first:now,last:now,cnt:0,miss:0,on:false};nAct.set(m,o)}o.cnt++;o.miss=0;o.last=now;if(!o.on&&o.cnt>=3)o.on=true});
+ nAct.forEach((o,m)=>{if(!set.has(m)){o.miss++;if(o.miss>=(o.on?4:1)){if(o.on)nClose(m,o.last);nAct.delete(m)}}});
+ const cur=[...nAct].filter(([m,o])=>o.on).map(([m])=>m).sort((a,b)=>a-b);
+ $('ncur').textContent=cur.length?cur.map(nName).join('  '):'—';$('ncur').classList.toggle('hit',!!cur.length);
+ nTimer=setTimeout(nTick,60)}
+function nClose(m,end){const o=nAct.get(m);if(!o)return;const d=end-o.first+.1;if(d<.12)return;nEv.push({m,s:Math.max(0,o.first-.1),d});nRender()}
+function nFlush(){const now=performance.now()/1000-nT0;nAct.forEach((o,m)=>{if(o.on)nClose(m,Math.max(o.last,now))});nAct.clear()}
+// group events that begin together into chords
+function nGroups(ev){const e=[...ev].sort((a,b)=>a.s-b.s||a.m-b.m),g=[];
+ e.forEach(x=>{const l=g[g.length-1];if(l&&x.s-l.s<.14){l.n.push(x);l.d=Math.max(l.d,x.d)}else g.push({s:x.s,d:x.d,n:[x]})});return g}
+const CH=[['',[0,4,7]],['m',[0,3,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['dim',[0,3,6]],['aug',[0,4,8]],['sus4',[0,5,7]],['sus2',[0,2,7]]];
+function nChord(ms){const pcs=[...new Set(ms.map(m=>m%12))];if(pcs.length<3)return '';
+ for(const r of pcs){const iv=pcs.map(p=>(p-r+12)%12).sort((a,b)=>a-b);for(const[n,t]of CH)if(t.length===iv.length&&t.every((v,i)=>v===iv[i]))return NAMES[r]+n}return ''}
+const nBeats=d=>d*(+$('nbpm').value||90)/60;
+function nRender(){
+ const g=nGroups(nEv),box=$('nstaff'),LS=8,TB=70,BB=TB+88,X0=62,DX=44,W=X0+Math.max(g.length,6)*DX+20,H=BB+52;
+ const yT=d=>TB-(d-30)*LS/2,yB=d=>BB-(d-18)*LS/2;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="system-ui,sans-serif">`;
+ for(let i=0;i<5;i++){s+=`<line x1="8" x2="${W-6}" y1="${TB-i*LS}" y2="${TB-i*LS}" stroke="#333" stroke-width="1"/><line x1="8" x2="${W-6}" y1="${BB-i*LS}" y2="${BB-i*LS}" stroke="#333" stroke-width="1"/>`}
+ s+=`<text x="12" y="${TB+4}" font-size="46" fill="#222">𝄞</text><text x="12" y="${BB-6}" font-size="38" fill="#222">𝄢</text>`;
+ g.forEach((c,i)=>{const cx=X0+i*DX,b=nBeats(c.d),hollow=b>=1.5,stem=b<3.0,flag=b<.75;
+  const hands=[[],[]];c.n.forEach(x=>hands[x.m>=60?0:1].push(x.m));
+  hands.forEach((ms,hi)=>{if(!ms.length)return;ms.sort((a,b)=>a-b);const ds=ms.map(nDia),y=hi?yB:yT,top=hi?26:38,bot=hi?18:30;let offs=[],pv=-9,pvo=false;
+   ds.forEach(d=>{const o=(d-pv===1&&!pvo);offs.push(o);pvo=o;pv=d});
+   // ledger lines
+   const lmax=Math.max(...ds),lmin=Math.min(...ds);
+   for(let d=top+2;d<=lmax;d+=2)s+=`<line x1="${cx-11}" x2="${cx+11}" y1="${y(d)}" y2="${y(d)}" stroke="#333"/>`;
+   for(let d=bot-2;d>=lmin;d-=2)s+=`<line x1="${cx-11}" x2="${cx+11}" y1="${y(d)}" y2="${y(d)}" stroke="#333"/>`;
+   ms.forEach((m,j)=>{const ox=offs[j]?10:0,py=y(ds[j]);
+    if(NACC[m%12])s+=`<text x="${cx-17}" y="${py+5}" font-size="15" fill="#222">♯</text>`;
+    s+=`<ellipse cx="${cx+ox}" cy="${py}" rx="5.6" ry="4.1" transform="rotate(-18 ${cx+ox} ${py})" fill="${hollow?'#f6f3ea':'#111'}" stroke="#111" stroke-width="1.6"/>`});
+   if(stem){const mid=(top+bot)/2,up=(ds[0]+ds[ds.length-1])/2<mid,ytop=y(Math.max(...ds)),ybot=y(Math.min(...ds));
+    if(up){const x=cx+5.4+(offs.some(Boolean)?10:0);s+=`<line x1="${x}" x2="${x}" y1="${ybot}" y2="${ytop-28}" stroke="#111" stroke-width="1.6"/>`;if(flag)s+=`<path d="M${x} ${ytop-28} q9 6 6 17" fill="none" stroke="#111" stroke-width="2"/>`}
+    else{const x=cx-5.4;s+=`<line x1="${x}" x2="${x}" y1="${ytop}" y2="${ybot+28}" stroke="#111" stroke-width="1.6"/>`;if(flag)s+=`<path d="M${x} ${ybot+28} q9 -6 6 -17" fill="none" stroke="#111" stroke-width="2"/>`}}});
+  const nm=c.n.map(x=>x.m).sort((a,b)=>a-b),ch=nChord(nm);
+  s+=`<text x="${cx}" y="${H-20}" font-size="11" text-anchor="middle" fill="#444">${nm.length>1?(ch||nm.length+' תווים'):nName(nm[0])}</text>`});
+ s+='</svg>';box.innerHTML=s;box.scrollLeft=box.scrollWidth;
+ const l=$('nlist');l.textContent='';g.forEach((c,i)=>{const nm=c.n.map(x=>x.m).sort((a,b)=>a-b),ch=nChord(nm),d=document.createElement('div');
+  d.textContent=(i+1)+'. '+nm.map(m=>nName(m)+' ('+nHeb(m)+')').join(' + ')+(ch?' = '+ch:'')+' · '+c.d.toFixed(1)+' שנ׳';l.appendChild(d)});l.scrollTop=l.scrollHeight;
+ $('nplay').disabled=$('nsave').disabled=$('ncopy').disabled=!nEv.length}
+async function nStart(){if(!on)await start();if(!on){$('nst').textContent='המיקרופון לא נפתח, אז אי אפשר להקשיב.';return}
+ try{nAn=ctx.createAnalyser();nAn.fftSize=16384;nAn.smoothingTimeConstant=.3;nAn.minDecibels=-120;mono.connect(nAn);nFd=new Float32Array(nAn.frequencyBinCount);nTd=new Float32Array(nAn.fftSize)}catch(e){$('nst').textContent='הדפדפן לא מאפשר לנתח את הצליל.';return}
+ if(!nEv.length)nT0=performance.now()/1000;else nT0=performance.now()/1000-(nEv.reduce((a,x)=>Math.max(a,x.s+x.d),0)+1);
+ nOn=true;setMix();nRms=[];nAct.clear();$('ngo').textContent='עצור הקשבה';$('ngo').classList.add('on');$('nst').textContent='מקשיב. נגן תו או אקורד.';nTimer=setTimeout(nTick,60)}
+function nStop(){if(!nOn)return;nFlush();nOn=false;clearTimeout(nTimer);try{mono.disconnect(nAn)}catch(e){}nAn=null;setMix();
+ $('ngo').textContent='התחל להקשיב לנגינה';$('ngo').classList.remove('on');$('ncur').textContent='—';$('ncur').classList.remove('hit');$('nst').textContent=nEv.length?'נכתבו '+nGroups(nEv).length+' תווים או אקורדים. אפשר לשמור, לנגן או להעתיק.':'';nRender()}
+$('ngo').onclick=()=>nOn?nStop():nStart();
+$('nclr').onclick=()=>{nFlush();nEv=[];nT0=performance.now()/1000;nRender();if(!nOn)$('nst').textContent=''};
+$('nsens').oninput=()=>{$('nsv').textContent=$('nsens').value};$('nbpm').onchange=nRender;
+// replay with a simple piano-like synth
+let nPlaying=[];
+function nPlayStop(){nPlaying.forEach(t=>{try{t.stop()}catch(e){}});nPlaying=[];$('nplay').textContent='▶ נגן את מה שנכתב'}
+function nPlayEv(ev){if(!ev.length)return;if(nOn)nStop();ensureCtx();const t0=ctx.currentTime+.1;let end=0;
+ ev.forEach(x=>{const f=440*Math.pow(2,(x.m-69)/12),d=Math.min(Math.max(x.d,.25),4),g=ctx.createGain(),t=t0+x.s;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+.3);g.connect(ctx.destination);
+  [[1,1],[2,.35],[3,.15]].forEach(([h,a])=>{const o=ctx.createOscillator(),ga=ctx.createGain();o.type='sine';o.frequency.value=f*h;ga.gain.value=a;o.connect(ga).connect(g);o.start(t);o.stop(t+d+.35);nPlaying.push(o)});end=Math.max(end,x.s+d+.4)});
+ $('nplay').textContent='⏹ עצור';setTimeout(()=>{if(nPlaying.length&&$('nplay').textContent.startsWith('⏹'))nPlayStop()},end*1000+300)}
+$('nplay').onclick=()=>{if($('nplay').textContent.startsWith('⏹'))nPlayStop();else nPlayEv(nEv)};
+$('ncopy').onclick=async()=>{const t=nGroups(nEv).map(c=>{const nm=c.n.map(x=>x.m).sort((a,b)=>a-b);return nm.map(nName).join('+')}).join(' ');
+ try{await navigator.clipboard.writeText(t);$('nst').textContent='הועתק: '+t.slice(0,80)}catch(e){$('nst').textContent=t}};
+function nSavedRender(){const b=$('nsaved');b.textContent='';if(!nSaved.length)return;const p=document.createElement('p');p.className='mute sm';p.textContent='נגינות שמורות (לחיצה פותחת, ✕ מוחקת):';b.appendChild(p);
+ nSaved.forEach((s,i)=>{const row=document.createElement('div');row.className='song';const o=document.createElement('button');o.className='nm';o.textContent=s.name+' · '+s.ev.length+' תווים';o.onclick=()=>{if(nOn)nStop();nEv=s.ev.map(x=>({...x}));nRender();$('nst').textContent='נפתחה: '+s.name};
+  const x=document.createElement('button');x.className='del';x.textContent='✕';x.setAttribute('aria-label','מחק את '+s.name);x.onclick=()=>{nSaved.splice(i,1);nPersist();nSavedRender()};row.append(o,x);b.appendChild(row)})}
+function nPersist(){try{localStorage.setItem('cinor-notes',JSON.stringify(nSaved.slice(0,30)))}catch(e){$('nst').textContent='לא הצלחתי לשמור במכשיר.'}}
+$('nsave').onclick=()=>{if(nOn)nFlush();if(!nEv.length)return;const d=new Date(),p=n=>String(n).padStart(2,'0');
+ nSaved.unshift({name:'נגינה '+p(d.getDate())+'.'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes()),ev:nEv.map(x=>({m:x.m,s:+x.s.toFixed(2),d:+x.d.toFixed(2)}))});nSaved=nSaved.slice(0,30);nPersist();nSavedRender();$('nst').textContent='נשמר.'};
+nRender();nSavedRender();
+
 // bottom navigation
 const TABS=['sing','rec','tuner','lab','acct'];
 function showTab(n){if(!TABS.includes(n))n='sing';if(n!=='tuner'&&tOn)tSet(false);
