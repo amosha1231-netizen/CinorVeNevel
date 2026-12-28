@@ -376,7 +376,9 @@ let hp,mk,gate,gateUrl,ctx,stream,src,dry,wet,conv,an,lim,mono,sp,raf,buf,on=fal
 
 function ensureCtx(){if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
   ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-  lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=4;lim.ratio.value=20;lim.attack.value=.003;lim.release.value=.15;lim.connect(ctx.destination);
+  // Output stage: static soft clipper (no compressor, so no auto make-up gain and no level-dependent squashing).
+  // Below 0.6 it is linear; above, it rounds off smoothly toward 1.0, so every extra step of the voice slider still sounds louder.
+  lim=ctx.createWaveShaper();{const N=4097,cv=new Float32Array(N),k=1/(.6+.4*Math.tanh(1));for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x),y=a<=.6?a:.6+.4*Math.tanh((a-.6)/.4);cv[i]=Math.sign(x)*y*k}lim.curve=cv;lim.oversample='2x'}lim.connect(ctx.destination);
   dry=ctx.createGain();wet=ctx.createGain();conv=ctx.createConvolver();conv.buffer=impulse(ctx);
   dry.connect(lim);conv.connect(wet).connect(lim);
   an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
