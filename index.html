@@ -206,7 +206,7 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
     <input type="range" id="vol" min="0" max="4000" value="300">
     <div class="row" style="margin-top:0"><button class="btn" data-vv="300">רגיל</button><button class="btn" data-vv="800">חזק</button><button class="btn" data-vv="1500">חזק מאוד</button><button class="btn" data-vv="3000">מקסימום</button></div>
     <p class="mute sm" style="margin:0">אם אתה מנמיך את הטלפון כדי להנמיך את יוטיוב, העלה כאן את הקול שלך. עוצמה גבוהה מאוד עלולה להגביר גם רעש, ואז כדאי להקטין קצת.</p>
-    <label class="chk"><input type="checkbox" id="boost" checked> חיזוק אוטומטי של קול חלש (מעלה בעדינות קול שקט ולא מגביר רעש)</label></div>
+    <label class="chk"><input type="checkbox" id="boost"> יישור עוצמה אוטומטי (מקרב קול חלש וחזק לאותה עוצמה). כבוי = הגברה אמיתית: ככל שאתה שר חזק יותר זה נשמע חזק יותר</label></div>
     <div style="margin-top:12px"><label for="gate">חיתוך רעש ונשימות <span id="gv">כבוי</span></label>
     <input type="range" id="gate" min="0" max="100" value="0">
     <p class="mute sm" style="margin:0">כבוי כברירת מחדל. אם יש רעש או נשימות, העלה לאט עד שהם נעלמים. אם הקול שלך נחתך כשאתה שר, הורד.</p></div>
@@ -417,7 +417,7 @@ function addGate(c){try{if(!c.audioWorklet||typeof AudioWorkletNode==='undefined
  c.audioWorklet.addModule(gateUrl).then(()=>{if(c!==ctx)return;gate=new AudioWorkletNode(c,'vox',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
   try{hp.disconnect(mk)}catch(e){}hp.connect(gate);gate.connect(mk);setGate();setBoost()}).catch(()=>{})}catch(e){}}
 function setGate(){const v=+$('gate').value;$('gv').textContent=v?v+'%':'כבוי';try{localStorage.setItem('cinor-gate2',v)}catch(e){}if(gate)gate.parameters.get('th').value=v/100*.015}
-function setBoost(){const b=$('boost').checked;try{localStorage.setItem('cinor-boost',b?'1':'0')}catch(e){}
+function setBoost(){const b=$('boost').checked;try{localStorage.setItem('cinor-boost2',b?'1':'0')}catch(e){}
  if(mk){mk.gain.value=gate?1:(b?4:1);if(gate)gate.parameters.get('agc').value=b?1:0}}
 function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').value/100;
  $('vv').textContent=$('vol').value+'%';$('rv').textContent=$('rev').value+'%';$('tvv').textContent=$('tv').value+'%';
@@ -425,11 +425,11 @@ function setMix(){const v=$('vol').value/100,r=$('rev').value/100,t=$('tv').valu
 ['vol','rev','tv'].forEach(i=>$(i).oninput=setMix);
 document.querySelectorAll('[data-vv]').forEach(b=>b.onclick=()=>{$('vol').value=b.dataset.vv;setMix()});
 document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{$('tv').value=b.dataset.tv;setMix()});
-try{if(localStorage.getItem('cinor-boost')==='0')$('boost').checked=false}catch(e){}
+try{if(localStorage.getItem('cinor-boost2')==='1')$('boost').checked=true}catch(e){}
 $('boost').onchange=setBoost;
 try{const g=localStorage.getItem('cinor-gate2');if(g!==null)$('gate').value=g}catch(e){}
 $('gate').oninput=setGate;setGate();
-$('mixreset').onclick=()=>{$('gate').value=0;$('boost').checked=true;$('vol').value=300;$('voc').value=100;$('tv').value=100;$('rev').value=25;setMix();setVoc()};
+$('mixreset').onclick=()=>{$('gate').value=0;$('boost').checked=false;$('vol').value=300;$('voc').value=100;$('tv').value=100;$('rev').value=25;setMix();setVoc()};
 
 // AI coach: every N seconds the last stretch of the voice (16 kHz WAV) + the page's own pitch measurements go to Gemini (key pasted by the user, sent only to Google)
 const CAP_SRC=`class Cap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}
