@@ -287,6 +287,13 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
   </section>
 
   <section class="tab" id="tab-lab" hidden>
+  <div class="card" id="practice">
+    <h2>🎯 תרגול נגינה בשלבים</h2>
+    <p class="mute sm">מופיע תו על החמשה, אתה לוחץ עליו ושומע אותו. שלבים: תו אחד, כמה תווים, שירים קצרים ואקורדים, עם כוכבים והתקדמות שנשמרת.</p>
+    <div class="row"><button class="btn pri" id="prgo">פתח את התרגול</button><a class="btn" href="practice.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">פתח במסך נפרד</a></div>
+    <iframe id="prf" title="תרגול נגינה" allow="autoplay" hidden style="width:100%;height:min(86vh,820px);border:1.5px solid var(--line);border-radius:12px;margin-top:12px;background:var(--bg)"></iframe>
+  </div>
+
   <div class="card" id="lab">
     <h2>🎹 מעבדת אקורדים לפסנתר</h2>
     <p class="mute sm">בוחרים תו ושם אקורד, והמקלדת מראה אילו קלידים ללחוץ ולמה. יש גם תרגול והסברים לכל סוג אקורד.</p>
@@ -839,6 +846,7 @@ function tTick(f){const S=$('tstr'),M=$('tmsg'),nd=$('tneedle');
   if(ac>350){M.textContent=c<0?'נמוך מאוד. בדוק שזה המיתר הנכון, ואז מתח אותו':'גבוה מאוד. בדוק שזה המיתר הנכון, ואז שחרר אותו';M.className=c<0?'lo':'hi'}
   else{M.textContent=c<0?'נמוך ↑ מתח קצת את המיתר':'גבוה ↓ שחרר קצת את המיתר';M.className=c<0?'lo':'hi'}}
  $('thz').textContent=fm.toFixed(1)+' Hz  →  '+tf.toFixed(1)+' Hz   '+(c>=0?'+':'')+c.toFixed(0)+' cents'}
+$('prgo').onclick=()=>{const f=$('prf');if(f.hidden){if(!f.src)f.src='practice.html';f.hidden=false;$('prgo').textContent='סגור את התרגול';f.scrollIntoView({block:'nearest'})}else{f.hidden=true;$('prgo').textContent='פתח את התרגול'}};
 $('labgo').onclick=()=>{const f=$('labf');if(f.hidden){if(!f.src)f.src='lab.html';f.hidden=false;$('labgo').textContent='סגור את המעבדה';f.scrollIntoView({block:'nearest'})}else{f.hidden=true;$('labgo').textContent='פתח את המעבדה'}};
 // hide / show the chords card, remembered
 function chHide(h){$('chcard').classList.toggle('min',h);$('chhide').textContent=h?'הצג':'הסתר';try{localStorage.setItem('cinor-chhide',h?'1':'0')}catch(e){}}
