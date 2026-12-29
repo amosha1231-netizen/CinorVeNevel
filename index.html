@@ -343,11 +343,11 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
 
   <div class="card" id="acctcard">
     <h2>☁️ חשבון גוגל וסנכרון</h2>
-    <p class="mute sm">מתחברים עם גוגל, והשירים ששמרת, הסרטונים האחרונים וההגדרות נשמרים בתיקייה פרטית ומוסתרת בגוגל דרייב שלך, ומופיעים בכל מכשיר שתתחבר בו. אין שרת ואין שום דבר אצלנו: הכול נשמר בחשבון שלך.</p>
+    <p class="mute sm">מתחברים עם גוגל, והשירים ששמרת, הסרטונים האחרונים וההגדרות נשמרים בתיקייה פרטית ומוסתרת בגוגל דרייב שלך, ומופיעים בכל מכשיר שתתחבר בו. הסנכרון נשמר רק בחשבון שלך. ההתחברות גם מפעילה את מאמן ה-AI בלי מפתח אישי (בכרטיס המאמן, עד 150 משובים ביום).</p>
     <p id="acctstat" class="sm" style="min-height:22px"></p>
     <div class="row"><button class="btn pri" id="gin">התחבר עם גוגל</button><button class="btn" id="gsync" hidden>סנכרן עכשיו</button><button class="btn" id="gout" hidden>התנתק</button></div>
     <p class="mute sm" id="gprog" style="margin:8px 0 0"></p>
-    <details id="gsetup" style="margin-top:12px"><summary class="sm" style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>הגדרה חד־פעמית (נדרשת פעם אחת)</b></summary>
+    <details id="gsetup" style="margin-top:12px"><summary class="sm" style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>מתקדם: Client ID משלך (לא נדרש)</b></summary>
       <p class="mute sm">גוגל דורשת "מזהה לקוח" (Client ID) כדי שהדף יוכל לבקש כניסה. זה חינם ולוקח כ-10 דקות, במחשב:</p>
       <ol class="acc-steps sm">
         <li>היכנס ל-<a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> עם חשבון הגוגל שלך, וצור פרויקט חדש (שם חופשי, למשל "cinor").</li>
