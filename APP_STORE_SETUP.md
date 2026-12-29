@@ -50,3 +50,9 @@ npx cap open android  # Android Studio
 npx cap open ios      # Xcode (Mac)
 ```
 אחרי שינוי ב-`index.html` מריצים `npm run sync` לפני בנייה.
+
+## הגשה לאפל: הערות לבודק (App Review) ודחייה 4.2
+בשדה "Notes" של ההגשה כדאי לכתוב (באנגלית), כדי להראות שזו לא סתם עטיפה של אתר:
+> Vocal practice tool for singers and musicians. Uses the microphone natively for real-time pitch detection (needle and note display), live headphone monitoring with reverb, recording and playback, a guitar tuner, chord analysis of imported songs, and note transcription from piano playing. Audio continues in the background (UIBackgroundModes: audio). Imported songs and recordings are stored on-device and the app works offline. To test: tap "Start", allow the microphone, and sing or hum; use headphones to avoid feedback.
+
+טיפים: צילומי מסך מהמסך הראשי, הטיונר והאקורדים. אם אפל דוחה בסעיף 4.2, עונים בתשובה לדחייה שהאפליקציה משתמשת בחומרה (מיקרופון), באודיו ברקע ובעיבוד אות בזמן אמת, ושולחים שוב.
