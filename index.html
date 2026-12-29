@@ -226,7 +226,7 @@ input[type=text].cid{width:100%;min-height:44px;border-radius:12px;border:1.5px 
   <div class="card" id="aicard">
     <h2>מאמן AI חי (Gemini של גוגל)</h2>
     <p class="mute sm">הדף מקשיב לקול שלך, ובכל כמה שניות שולח קטע קצר ל-Gemini, שאומר לך בקצרה מה טוב ומה לשפר. הוא מקבל גם מדידה של הדף (כמה היית מדויק בגובה הצליל, ואם אתה נוטה לגבוה או נמוך), כי זה מדויק יותר ממה ש-AI שומע לבד.</p>
-    <details id="aikeybox"><summary><b>מפתח API (פעם אחת)</b></summary>
+    <details id="aikeybox"><summary><b>מפתח API (לא חובה אם התחברת לגוגל)</b></summary>
       <ol class="sm" style="margin:8px 0;padding-inline-start:20px">
         <li>לחץ על הכפתור "קבל מפתח" למטה. ייפתח אתר של גוגל (Google AI Studio), והתחבר עם חשבון הגוגל שלך.</li>
         <li>אם מופיעים תנאי שימוש, אשר אותם. לחץ <b>Create API key</b> (יצירת מפתח). אם מבקשים לבחור פרויקט, בחר <b>Create API key in new project</b>.</li>
@@ -446,7 +446,9 @@ registerProcessor('cap',Cap);`;
 let aiOn=false,aiTimer,aiCap,aiMute,aiPcm=[],aiBusy=false,aiSr=48000,aiTips=[],aiSt=null,aiUrl,aiCtx=null;
 const aiReset=()=>{aiSt={fr:0,vo:0,ok:0,sum:0,lo:99,hi:0,h:{}};aiPcm=[]};
 function coachFeed(f){if(!aiOn||!aiSt)return;aiSt.fr++;if(!(f>0))return;const m=69+12*Math.log2(f/440),r=Math.round(m),c=(m-r)*100;aiSt.vo++;aiSt.sum+=c;if(Math.abs(c)<25)aiSt.ok++;if(r<aiSt.lo)aiSt.lo=r;if(r>aiSt.hi)aiSt.hi=r;const n=NAMES[((r%12)+12)%12];aiSt.h[n]=(aiSt.h[n]||0)+1}
+const AI_PROXY='';// URL of the shared-key server (server/server.js); empty = personal key only
 const aiSay=t=>{$('aist').textContent=t};
+const aiUseProxy=()=>!!AI_PROXY&&!$('aikey').value.trim();
 function aiLog(t,err){const d=document.createElement('p');d.textContent=t;d.style.cssText='margin:6px 0;padding:10px 12px;border-radius:12px;background:'+(err?'#3a2326':'#1c2330')+';line-height:1.5';const b=$('ailog');b.prepend(d);while(b.children.length>8)b.lastChild.remove()}
 function wavOf(chunks,sr){let n=0;chunks.forEach(c=>n+=c.length);const all=new Float32Array(n);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});
  const k=Math.max(1,Math.round(sr/16000)),m=Math.floor(n/k),out=new Float32Array(m);let pk=1e-4;
@@ -461,10 +463,13 @@ async function aiTick(){if(!aiOn||aiBusy)return;const st=aiSt,pcm=aiPcm;aiReset(
  try{const {b64,sec}=wavOf(pcm,aiSr),avg=st.sum/st.vo,top=Object.entries(st.h).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>e[0]).join(', ');
   const stats=`מדידה אוטומטית של הדף על ${Math.round(sec)} שניות: ${Math.round(st.vo/st.fr*100)}% מהזמן היה קול. ${Math.round(st.ok/st.vo*100)}% מהצלילים היו בתוך רבע טון מהתו הקרוב. נטייה ממוצעת: ${Math.abs(avg)<8?'מאוזן':avg>0?'גבוה בערך '+Math.round(avg)+' סנטים':'נמוך בערך '+Math.round(-avg)+' סנטים'}. טווח: ${NAMES[((st.lo%12)+12)%12]}${Math.floor(st.lo/12-1)} עד ${NAMES[((st.hi%12)+12)%12]}${Math.floor(st.hi/12-1)}. תווים נפוצים: ${top}.`+(aiTips.length?` כבר אמרת לו: ${aiTips.slice(-2).join(' | ')} (אל תחזור על זה, אלא אם עדיין נכון).`:'');
   const model=($('aimodel').value.trim()||'gemini-2.5-flash').replace(/^models\//,'');
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':$('aikey').value.trim()},
-   body:JSON.stringify({systemInstruction:{parts:[{text:'אתה מאמן שירה חם וענייני שמקשיב לזמר בזמן אמת באוזניות. עונה בעברית, 2 עד 3 משפטים קצרים בלבד, בלי כותרות ובלי רשימות. התחל במשהו טוב ואמיתי, ואז תן הנחיה אחת או שתיים ברורות ומעשיות לשיפור (גובה הצליל, קצב, נשימה, פתיחת הפה, ביטוי, יציבות). אל תמציא דברים שלא שמעת. הקלטה עם רעש ברקע או קול חלש: אמור זאת.'}]},
+  let url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',hd={'Content-Type':'application/json','x-goog-api-key':$('aikey').value.trim()};
+  if(aiUseProxy()){let tk;try{tk=await getToken(false)}catch(e){aiLog('ההתחברות לגוגל פגה. התחבר מחדש בלשונית "חשבון".',true);aiSay('צריך להתחבר מחדש לגוגל.');coachStop();return}url=AI_PROXY.replace(/\/$/,'')+'/coach';hd={'Content-Type':'application/json','Authorization':'Bearer '+tk}}
+  const r=await fetch(url,{method:'POST',headers:hd,
+   body:JSON.stringify({model,systemInstruction:{parts:[{text:'אתה מאמן שירה חם וענייני שמקשיב לזמר בזמן אמת באוזניות. עונה בעברית, 2 עד 3 משפטים קצרים בלבד, בלי כותרות ובלי רשימות. התחל במשהו טוב ואמיתי, ואז תן הנחיה אחת או שתיים ברורות ומעשיות לשיפור (גובה הצליל, קצב, נשימה, פתיחת הפה, ביטוי, יציבות). אל תמציא דברים שלא שמעת. הקלטה עם רעש ברקע או קול חלש: אמור זאת.'}]},
     contents:[{role:'user',parts:[{text:stats},{inline_data:{mime_type:'audio/wav',data:b64}}]}],generationConfig:{temperature:.6}})});
-  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}
+  if(!r.ok){let m='';try{const ej=await r.json();m=ej.error&&ej.error.message||ej.error||''}catch(e){}
+   if(aiUseProxy()){const pm=r.status===401||r.status===429||r.status===503?String(m):'שגיאה בשרת המאמן ('+r.status+'). נסה שוב או הדבק מפתח אישי.';aiLog(pm,true);aiSay(pm);if(r.status===401||r.status===503)coachStop();return}
    const msg=r.status===400&&/API key/i.test(m)||r.status===403?'המפתח לא התקבל. בדוק שהעתקת אותו נכון.':r.status===429?'עברת את המכסה של המפתח. נסה להגדיל את הזמן בין המשובים.':r.status===404?'המודל הזה לא קיים. נסה gemini-2.5-flash במקום.':'שגיאה מגוגל ('+r.status+'): '+m.slice(0,160);
    aiLog(msg,true);aiSay(msg);if(r.status===403||r.status===404||(r.status===400&&/API key/i.test(m)))coachStop();return}
   const j=await r.json(),t=((j.candidates||[])[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('').trim();
@@ -474,7 +479,8 @@ async function aiTick(){if(!aiOn||aiBusy)return;const st=aiSt,pcm=aiPcm;aiReset(
  }catch(e){aiLog('אין חיבור לגוגל או שהדף לא הצליח לשלוח. בדוק רשת.',true);aiSay('שגיאת רשת.')}
  finally{aiBusy=false}}
 async function coachStart(){
- if(!$('aikey').value.trim()){$('aikeybox').open=true;aiSay('הדבק קודם מפתח API של Gemini (ההוראות בתיבה).');$('aikey').focus();return}
+ if(aiUseProxy()){if(!(syOn()&&syTok&&Date.now()<syExp-60000)){aiSay('מתחבר לגוגל...');try{await getToken(true);try{localStorage.setItem('cinor-gon','1')}catch(e){}}catch(e){aiSay('כדי להשתמש במאמן בלי מפתח צריך להתחבר לגוגל (לשונית "חשבון"), או להדביק מפתח אישי.');$('aikeybox').open=true;return}}}
+ else if(!$('aikey').value.trim()){$('aikeybox').open=true;aiSay('הדבק קודם מפתח API של Gemini (ההוראות בתיבה).');$('aikey').focus();return}
  if(!on||!ctx){aiSay('לחץ קודם "התחל" למעלה כדי שהמיקרופון יעבוד, ואז התחל את המאמן.');return}
  try{localStorage.setItem('cinor-gkey',$('aikey').value.trim());localStorage.setItem('cinor-gmodel',$('aimodel').value.trim());localStorage.setItem('cinor-gint',$('aiint').value)}catch(e){}
  if(!ctx.audioWorklet){aiSay('הדפדפן הזה לא תומך בהקלטת הקול למאמן. נסה כרום או ספארי עדכני.');return}
