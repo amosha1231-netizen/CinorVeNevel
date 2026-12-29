@@ -446,7 +446,7 @@ registerProcessor('cap',Cap);`;
 let aiOn=false,aiTimer,aiCap,aiMute,aiPcm=[],aiBusy=false,aiSr=48000,aiTips=[],aiSt=null,aiUrl,aiCtx=null;
 const aiReset=()=>{aiSt={fr:0,vo:0,ok:0,sum:0,lo:99,hi:0,h:{}};aiPcm=[]};
 function coachFeed(f){if(!aiOn||!aiSt)return;aiSt.fr++;if(!(f>0))return;const m=69+12*Math.log2(f/440),r=Math.round(m),c=(m-r)*100;aiSt.vo++;aiSt.sum+=c;if(Math.abs(c)<25)aiSt.ok++;if(r<aiSt.lo)aiSt.lo=r;if(r>aiSt.hi)aiSt.hi=r;const n=NAMES[((r%12)+12)%12];aiSt.h[n]=(aiSt.h[n]||0)+1}
-const AI_PROXY='';// URL of the shared-key server (server/server.js); empty = personal key only
+const AI_PROXY='https://cinor-ai-proxy.onrender.com';// URL of the shared-key server (server/server.js); empty = personal key only
 const aiSay=t=>{$('aist').textContent=t};
 const aiUseProxy=()=>!!AI_PROXY&&!$('aikey').value.trim();
 function aiLog(t,err){const d=document.createElement('p');d.textContent=t;d.style.cssText='margin:6px 0;padding:10px 12px;border-radius:12px;background:'+(err?'#3a2326':'#1c2330')+';line-height:1.5';const b=$('ailog');b.prepend(d);while(b.children.length>8)b.lastChild.remove()}
