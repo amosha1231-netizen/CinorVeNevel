@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">כינור ונבל</string>
+    <string name="title_activity_main">כינור ונבל</string>
+    <string name="package_name">com.cinorvenevel.app</string>
+    <string name="custom_url_scheme">com.cinorvenevel.app</string>
+    <string name="bg_channel_name">שירה פעילה</string>
+    <string name="bg_title">כינור ונבל</string>
+    <string name="bg_text">המיקרופון פעיל ברקע. לחץ כדי לחזור לאפליקציה.</string>
+</resources>
